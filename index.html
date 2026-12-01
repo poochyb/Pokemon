@@ -716,6 +716,7 @@ state.activeMs = state.activeMs || (state.masterSets[0] ? mkey(state.masterSets[
 state.pokemon = (state.pokemon || []).map(p => ({ name: p.name, lang: p.lang || "en", kind: "poke" }));
 state.activePoke = state.activePoke || null;
 state.cat = state.cat || "artists";
+if (state.cat === "ex") state.cat = "home"; // the EX / Mega EX category was removed (the owner's choice)
 state.exSub = "all"; // older versions also had "EX" / "Mega EX" tabs
 const ckey = (lang, id) => lang + ":" + id;
 const $ = id => document.getElementById(id);
@@ -1311,7 +1312,7 @@ function setOwned(a, c, on){
   return was; // the keys that were ticked before (so Undo can put back exactly those)
 }
 function ownedCount(a, sub){ return (cardsOf(a, sub) || []).filter(c => isOwned(a, c)).length; }
-function allLists(){ return [FA_LIST, ...state.artists, ...state.pokemon, EX_LIST, ...state.masterSets]; }
+function allLists(){ return [FA_LIST, ...state.artists, ...state.pokemon, ...state.masterSets]; } // EX / Mega EX removed
 // Every owned card from every loaded list, each once, tagged with its language.
 // A card owned in two lists (say a Pokémon tab and a master set) counts once: the first copy, unless only a later one has a price.
 // A printing-only match (key "tcgp:…") prefers the master-set copy, which has that printing's own price.
@@ -1334,7 +1335,8 @@ function langLabel(l){ return l === "en" || l === "tcgp" ? "" : " (" + l.toUpper
 function setName(a, c){ return c.setName || state.details[ckey(cardLang(a, c), c.id)]?.s || c.setId; }
 
 function renderCats(){
-  $("cats").innerHTML = [["artists", "Artists"], ["poke", "Pokémon"], ["ex", "EX / Mega EX"], ["fa", "Chase Cards"], ["ms", "Master Sets"], ["dex", "Pokédex"]].map(([v, label]) =>
+  if (state.cat === "ex") state.cat = "home"; // EX / Mega EX was removed; old share links and backups land on the homepage
+  $("cats").innerHTML = [["artists", "Artists"], ["poke", "Pokémon"], ["fa", "Chase Cards"], ["ms", "Master Sets"], ["dex", "Pokédex"]].map(([v, label]) =>
     `<button data-cat="${v}" aria-pressed="${state.cat === v}">${label}</button>`).join("");
   document.body.classList.toggle("cat-fixed", state.cat === "ex" || state.cat === "top" || state.cat === "home" || state.cat === "dex"); // no add box there
   document.body.classList.toggle("cat-home", state.cat === "home");
