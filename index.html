@@ -342,6 +342,12 @@ dialog.share a{color:inherit}
 .wmissing:hover,.wmissing:focus-within{opacity:1}
 .wmissing .sleeve img{opacity:.75}
 .wquick{display:flex;flex-wrap:wrap;gap:.4rem}
+.xcount{font-family:var(--body);font-weight:400;color:var(--muted);font-size:.78rem}
+.pd-also{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem;margin:.1rem 0 .6rem;font-size:.92rem}
+.pd-also > span{color:var(--muted)}
+.pd-also label{display:flex;align-items:center;gap:.3rem;cursor:pointer}
+.pd-also small{color:var(--muted)}
+.pd-also-note{flex-basis:100%;font-size:.8rem}
 .wmiss{display:flex;align-items:center;gap:.35rem;white-space:nowrap;font-size:.95rem;cursor:pointer}
 body.view-only .wsec-act{display:none}
 
@@ -615,6 +621,7 @@ dialog.dexdlg h3{margin:0}
     <img id="pdImg" alt="" title="Click to enlarge" onerror="this.hidden=true">
     <div class="pd-main">
       <label class="pd-ver" id="pdVerRow" hidden><span>Your version:</span><select id="pdVer"></select><small id="pdVerNote"></small></label>
+      <div class="pd-also" id="pdAlso" hidden></div>
       <div class="pd-now"><span class="pd-price" id="pdNow"></span><span class="pd-change" id="pdChange"></span></div>
       <div class="seg pd-ranges" id="pdRanges" role="group" aria-label="Time range"></div>
       <div class="pd-chart" id="pdChart"></div>
@@ -846,6 +853,8 @@ function priceOf(a, c){ // always in dollars (euro prices converted)
 }
 function priceInAnyCurrency(a, c){
   if (c.pid && "price" in c) return { p: c.price != null ? { v: c.price, c: "USD" } : null, t: Date.now() }; // master-set printing: today's TCGplayer price
+  if (c.xv){ const k = ckey(cardLang(a, c), c.id), v = (state.prices[k]?.vs || []).find(x => x.id === c.xv); // an extra version you also have
+    return { p: (v && versionPrice(k, v)) || null, t: state.prices[k]?.t || Date.now() }; }
   const k = ckey(cardLang(a, c), c.id), ver = chosenVersion(k), pr = state.prices[k];
   const vp = ver && versionPrice(k, ver); if (vp) return { p: vp, t: pr?.t || Date.now() }; // the version the owner has
   const mp = pr?.tp && versionPrice(k, { tp: pr.tp, ty: pr.mt }); // the card's main version, today's TCGplayer price
@@ -866,6 +875,27 @@ function chosenVersion(k){
   const id = state.versions[k]; if (!id) return null;
   return vs.find(v => v.id === id) || { id };
 }
+// Extra versions: the same card owned in more than one version (say regular and reverse holo). state.versions[k]
+// is your main version; state.extraVers[k] lists the other versions you also have ("Also have:" in the pop-up).
+// Each extra version counts as one more card, at its own price, in every total. (Master sets track printings one by one.)
+state.extraVers = state.extraVers && typeof state.extraVers === "object" && !Array.isArray(state.extraVers) ? state.extraVers : {};
+function mainVersion(k){ // the version you picked, else the card's usual version
+  const pr = state.prices[k], vs = pr?.vs || [];
+  return chosenVersion(k) || vs.find(v => v.tp && v.tp === pr.tp && v.ty === pr.mt) || vs.find(v => v.ty === pr?.mt)
+    || ["holo", "normal", "reverse"].map(t => vs.find(v => v.ty === t && !/stamp|jumbo/i.test(v.l || ""))).find(Boolean) || vs[0] || null; // holo > regular > reverse, as keepDetails picks
+}
+function extraVersionsOf(k){
+  const ids = state.extraVers[k]; if (!ids?.length) return [];
+  const vs = state.prices[k]?.vs || [], main = mainVersion(k)?.id;
+  return ids.filter(id => id !== main).map(id => vs.find(v => v.id === id) || { id, l: id });
+}
+// One stand-in card per extra version (c.xv = its version id), so totals and lists can count it.
+function extraCards(a, c){
+  if (c.pid || c.xv || cardLang(a, c) === "tcgp") return [];
+  return extraVersionsOf(ckey(cardLang(a, c), c.id)).map(v => ({ ...c, xv: v.id, vlabel: v.l }));
+}
+const xKey = (a, x) => ckey(cardLang(a, x), x.id) + "#" + x.xv;
+const versionsLabel = k => [mainVersion(k)?.l, ...extraVersionsOf(k).map(v => v.l)].filter(Boolean).join(" + ");
 // TCGplayer sells some cards in several printings under one product (regular and reverse holo, 1st edition and
 // unlimited). printings/NN.json (NN = productId % 100, built daily) has each printing's price.
 const PRINTING_OF = { normal: ["Normal", "Unlimited"], holo: ["Holofoil", "Unlimited Holofoil"], reverse: ["Reverse Holofoil", "Holofoil"],
@@ -1373,6 +1403,7 @@ function ownedEverywhere(){
   allLists().forEach(a => (cardsOf(a) || []).forEach(c => {
     const k = idKey(a, c);
     if (isOwned(a, c) && keepFirstPriced(seen, k, a, c)) seen.set(k, { ...c, lang: cardLang(a, c), _p: priceOf(a, c), _ms: a.kind === "ms" });
+    if (isOwned(a, c)) extraCards(a, c).forEach(x => { if (!seen.has(xKey(a, x))) seen.set(xKey(a, x), { ...x, lang: cardLang(a, c), _p: priceOf(a, x) }); });
   }));
   return [...seen.values()].map(({ _p, _ms, ...c }) => c);
 }
@@ -1517,6 +1548,7 @@ function renderTotal(){
   allLists().forEach(a => (cardsOf(a) || []).forEach(c => {
     const k = idKey(a, c);
     if (isOwned(a, c) && keepFirstPriced(seen, k, a, c)) seen.set(k, { _p: priceOf(a, c), _ms: a.kind === "ms" });
+    if (isOwned(a, c)) extraCards(a, c).forEach(x => { if (!seen.has(xKey(a, x))) seen.set(xKey(a, x), { _p: priceOf(a, x) }); });
   }));
   seen.forEach((v, k) => seen.set(k, v._p));
   $("total").hidden = seen.size === 0;
@@ -1575,7 +1607,8 @@ function renderGrid(){
   if (note) st.textContent = "⚠️ " + note + " " + st.textContent;
   $("grid").innerHTML = list.map((c, i) => {
     const own = isOwned(a, c), d = { r: c.pid ? "" : rarityOf(cardLang(a, c), c) };
-    const vl = c.vlabel || (a.kind !== "ms" && chosenVersion(ckey(cardLang(a, c), c.id))?.l) || "";
+    const ck = ckey(cardLang(a, c), c.id);
+    const vl = c.vlabel || (a.kind !== "ms" && (a.kind !== "top" && state.extraVers[ck]?.length && own ? versionsLabel(ck) : chosenVersion(ck)?.l)) || "";
     const sn = setName(a, c), pr = priceOf(a, c);
     const priceTxt = !pr ? `<span class="price muted">Price loading…</span>`
       : pr.p ? `<span class="price">${money(pr.p.v, pr.p.c)}</span>` : `<span class="price muted">No price data</span>`;
@@ -1888,7 +1921,8 @@ function ownedProfile(){
       else if (a.kind === "poke") e.pokes.add(a.name); else if (a.kind === "waifu") e.waifus.add(a.name); else e.artists.add(a.name); });
   }));
   cards.forEach((e, k) => { e.k = k; e.price = priceOf(e.a, e.c)?.p; e.set = setName(e.a, e.c); });
-  return [...cards.values()];
+  const extras = [...cards.values()].flatMap(e => extraCards(e.a, e.c).map(x => ({ ...e, c: x, k: ckey(e.lang, x.id), price: priceOf(e.a, x)?.p })));
+  return [...cards.values(), ...extras];
 }
 function renderInsights(){
   const box = $("insights"); if (!box) return;
@@ -1946,7 +1980,7 @@ function renderInsights(){
 // today's price every day, so the chart always ends at the "Collection value" tile.
 async function drawPortfolio(all){
   const usd = e => e.price?.c === "USD" ? e.price.v : 0;
-  const tpOf = e => (e.a.kind !== "ms" && chosenVersion(e.k)?.tp) || faEntry(e.k)?.tp || e.c.pid || state.prices[e.k]?.tp || tcgpMatch(e.c, e.lang)?.p;
+  const tpOf = e => (e.c.xv && (state.prices[e.k]?.vs || []).find(v => v.id === e.c.xv)?.tp) || (e.a.kind !== "ms" && chosenVersion(e.k)?.tp) || faEntry(e.k)?.tp || e.c.pid || state.prices[e.k]?.tp || tcgpMatch(e.c, e.lang)?.p;
   const withTp = all.map(e => ({ e, tp: tpOf(e) }));
   const key = withTp.map(x => x.tp || "").join(",");
   if (ins.portfolioKey !== key){
@@ -2013,7 +2047,7 @@ async function openPriceHistory(a, c){
 }
 function pdSubtitle(){
   const { a, c, k } = ph, d = { r: c.pid ? "" : rarityOf(cardLang(a, c), c) };
-  $("pdSub").textContent = [setName(a, c) + (c.num ? " #" + c.num : ""), (a.kind !== "ms" && chosenVersion(k)?.l) || c.vlabel || d.r].filter(Boolean).join(" · ");
+  $("pdSub").textContent = [setName(a, c) + (c.num ? " #" + c.num : ""), (a.kind !== "ms" && (state.extraVers[k]?.length ? versionsLabel(k) : chosenVersion(k)?.l)) || c.vlabel || d.r].filter(Boolean).join(" · ");
 }
 async function loadSeries(){
   const { c, k } = ph, tp = (ph.a.kind !== "ms" && chosenVersion(k)?.tp) || c.pid || state.prices[k]?.tp || tcgpMatch(c, cardLang(ph.a, c))?.p;
@@ -2026,7 +2060,7 @@ const versionChecked = new Set();
 function renderVersionPicker(){
   const { a, c, k } = ph, row = $("pdVerRow"), vs = a.kind === "ms" ? [] : state.prices[k]?.vs || [];
   if (vs.length < 2){
-    row.hidden = true;
+    row.hidden = true; $("pdAlso").hidden = true;
     if (a.kind !== "ms" && !versionChecked.has(k)){ // details saved before versions were kept: look the card up once
       versionChecked.add(k);
       getJSON(`${API}/${cardLang(a, c)}/cards/${encodeURIComponent(c.id)}`).then(d => {
@@ -2043,6 +2077,13 @@ function renderVersionPicker(){
   $("pdVer").disabled = viewOnly;
   $("pdVerNote").textContent = cur ? "" : "Pick yours for an exact price.";
   row.hidden = false;
+  // "Also have:" a box for every other version, for when you own the same card in more than one version
+  const main = mainVersion(k)?.id, more = new Set(extraVersionsOf(k).map(v => v.id));
+  const others = vs.filter(v => v.id !== main && (!viewOnly || more.has(v.id)));
+  $("pdAlso").hidden = !others.length || !isOwned(a, c);
+  $("pdAlso").innerHTML = `<span>Also have:</span>` + others.map(v => { const p = versionPrice(k, v);
+    return `<label><input type="checkbox" data-also="${esc(v.id)}" ${more.has(v.id) ? "checked" : ""} ${viewOnly ? "disabled" : ""}> ${esc(v.l)}${p ? ` <small>${money(p.v, p.c)}</small>` : ""}</label>`; }).join("")
+    + (viewOnly ? "" : `<small class="pd-also-note">Tick each other version you own; each one counts as another card.</small>`);
 }
 function setVersion(k, id){
   const fa = faEntry(k), v = (state.prices[k]?.vs || []).find(x => x.id === id);
@@ -2080,8 +2121,17 @@ document.addEventListener("click", e => {
   const by = e.target.closest("[data-insby]"); if (by){ ins.by = by.dataset.insby; renderInsights(); return; }
   const more = e.target.closest("[data-ins-more]"); if (more){ ins.showAll[more.dataset.insMore] ^= 1; renderInsights(); }
 });
+$("pdAlso").addEventListener("change", e => {
+  const box = e.target.closest("[data-also]"); if (!box || viewOnly) return;
+  const k = ph.k, ids = new Set(state.extraVers[k] || []);
+  if (box.checked) ids.add(box.dataset.also); else ids.delete(box.dataset.also);
+  if (ids.size) state.extraVers[k] = [...ids]; else delete state.extraVers[k];
+  save(); render(); pdSubtitle(); renderVersionPicker();
+});
 $("pdVer").addEventListener("change", e => {
   if (viewOnly) return;
+  const xs = state.extraVers[ph.k]; // the new main version isn't also an extra one
+  if (xs){ const left = xs.filter(id => id !== (e.target.value || mainVersion(ph.k)?.id)); if (left.length) state.extraVers[ph.k] = left; else delete state.extraVers[ph.k]; }
   setVersion(ph.k, e.target.value); pdSubtitle(); renderVersionPicker(); loadSeries();
 });
 $("pdRanges").addEventListener("click", e => { const b = e.target.closest("[data-range]"); if (b){ ph.range = b.dataset.range; drawPriceHistory(); } });
@@ -2089,9 +2139,9 @@ $("pdClose").addEventListener("click", () => $("priceDlg").close());
 $("priceDlg").addEventListener("click", e => { if (e.target === $("priceDlg")) $("priceDlg").close(); });
 $("pdImg").addEventListener("click", () => { $("zoomImg").src = $("pdImg").dataset.zoom; $("zoomDlg").showModal(); });
 $("pdMissing").addEventListener("click", () => {
-  const { a, c } = ph; $("priceDlg").close();
-  const was = setOwned(a, c, false); save(); render();
-  showUndo(`${c.name} marked as missing.`, () => { was.forEach(k => state.owned[k] = true); save(); render(); });
+  const { a, c, k } = ph; $("priceDlg").close();
+  const was = setOwned(a, c, false), xs = state.extraVers[k]; delete state.extraVers[k]; save(); render();
+  showUndo(`${c.name} marked as missing.`, () => { was.forEach(x => state.owned[x] = true); if (xs) state.extraVers[k] = xs; save(); render(); });
 });
 
 // A small message at the bottom with an Undo button, shown for 8 seconds.
@@ -2110,7 +2160,7 @@ $("zoomClose").addEventListener("click", () => $("zoomDlg").close());
 $("zoomDlg").addEventListener("click", e => { if (e.target === $("zoomDlg")) $("zoomDlg").close(); });
 
 // What a backup holds (the Backup file and the cloud backup use the same format).
-const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), waifus: state.waifus.length ? state.waifus.map(w => ({ name: w.name, lang: w.lang })) : undefined, versions: state.versions, seeded: state.seeded, dex: state.dex, owned: state.owned });
+const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), waifus: state.waifus.length ? state.waifus.map(w => ({ name: w.name, lang: w.lang })) : undefined, versions: state.versions, extraVers: Object.keys(state.extraVers).length ? state.extraVers : undefined, seeded: state.seeded, dex: state.dex, owned: state.owned });
 function applyBackup(d){
   if (!Array.isArray(d?.artists) || !d.owned || typeof d.owned !== "object") throw new Error("not a backup");
   state.artists = d.artists.map(a => ({ name: a.name, lang: a.lang || "en" }));
@@ -2120,6 +2170,7 @@ function applyBackup(d){
   if (Array.isArray(d.masterSets)){ state.masterSets = d.masterSets.map(x => ({ name: x.name, groups: x.groups, lang: "tcgp", kind: "ms" })); state.activeMs = state.masterSets[0] ? mkey(state.masterSets[0]) : null; }
   state.versions = d.versions && typeof d.versions === "object" ? d.versions : {};
   if (Array.isArray(d.seeded)) state.seeded = [...new Set([...state.seeded, ...d.seeded])];
+  if (d.extraVers && typeof d.extraVers === "object") state.extraVers = d.extraVers; // older backups leave extra versions as they are
   if (Array.isArray(d.waifus)) state.waifus = d.waifus.map(w => ({ name: w.name, lang: w.lang || "en", kind: "waifu" })); // older backups leave Waifu as is
   if (d.dex && typeof d.dex === "object") state.dex = d.dex; // backups from before the Pokédex binder leave it as is
   state.owned = d.owned; state.active = state.artists[0] ? akey(state.artists[0]) : null;
@@ -2213,9 +2264,9 @@ function addWaifu(name){
   save(); render(); loadWaifu(state.waifus.find(x => wkey(x) === k));
 }
 function waifuInfo(w){
-  const cards = cardsOf(w); if (!cards) return { w, k: wkey(w), cards: null, owned: [], value: 0 };
-  const owned = cards.filter(c => isOwned(w, c));
-  return { w, k: wkey(w), cards, owned, value: owned.reduce((t, c) => t + cardValue(w, c), 0) };
+  const cards = cardsOf(w); if (!cards) return { w, k: wkey(w), cards: null, owned: [], n: 0, value: 0 };
+  const owned = cards.filter(c => isOwned(w, c)), extra = owned.flatMap(c => extraCards(w, c));
+  return { w, k: wkey(w), cards, owned, n: owned.length + extra.length, value: [...owned, ...extra].reduce((t, c) => t + cardValue(w, c), 0) };
 }
 function waifuToolbar(){
   const tb = $("toolbar"); tb.hidden = false;
@@ -2234,8 +2285,10 @@ function waifuToolbar(){
 }
 function waifuPocket(w, c, own){
   const L = cardLang(w, c), sn = setName(w, c), pr = priceOf(w, c), pic = cardImages(c, L);
-  const vl = chosenVersion(ckey(L, c.id))?.l || "", r = rarityOf(L, c);
+  const ck = ckey(L, c.id), xs = own ? extraCards(w, c) : [], vl = (xs.length ? versionsLabel(ck) : chosenVersion(ck)?.l) || "", r = rarityOf(L, c);
+  const sum = xs.length && pr?.p ? [pr, ...xs.map(x => priceOf(w, x))].reduce((t, q) => t + usd(q?.p), 0) : null;
   const priceTxt = !pr ? `<span class="price muted">Price loading…</span>`
+    : sum != null ? `<span class="price">${money(sum, "USD")} <small class="xcount">· ${xs.length + 1} versions</small></span>`
     : pr.p ? `<span class="price">${money(pr.p.v, pr.p.c)}</span>` : `<span class="price muted">No price data</span>`;
   const img = pic ? `<img loading="lazy" src="${esc(pic.small)}" alt="${esc(c.name)}, ${esc(sn)}" onerror="noPicture(this)">`
                   : `<span class="noimg">No image yet<br>${esc(c.name)}</span>`;
@@ -2252,14 +2305,15 @@ function renderWaifu(){
   const byNew = (x, y) => y.order - x.order || String(x.num).localeCompare(String(y.num), undefined, { numeric: true });
   let infos = state.waifus.map(waifuInfo);
   // the whole page's numbers: each physical card once (a "Cynthia & Caitlin" card is in both sections)
-  const uniq = new Map(); infos.forEach(x => x.owned.forEach(c => { const k = idKey(x.w, c); if (!uniq.has(k)) uniq.set(k, priceOf(x.w, c)); }));
+  const uniq = new Map(); infos.forEach(x => x.owned.forEach(c => { const k = idKey(x.w, c); if (!uniq.has(k)) uniq.set(k, priceOf(x.w, c));
+    extraCards(x.w, c).forEach(e => uniq.set(xKey(x.w, e), priceOf(x.w, e))); }));
   const pending = infos.some(x => !x.cards);
   $("wCount").innerHTML = `<strong>${uniq.size}</strong> card${uniq.size === 1 ? "" : "s"} · ${state.waifus.length} character${state.waifus.length === 1 ? "" : "s"}`;
   $("wValue").innerHTML = `Owned value <strong>${sumValue([...uniq.values()])}</strong>${pending ? " <small>(loading…)</small>" : ""}`;
   if (V) infos = infos.filter(x => x.owned.length); // a shared view shows only characters with cards
   infos.sort(wui.sort === "az" ? (x, y) => x.w.name.localeCompare(y.w.name)
     : wui.sort === "value" ? (x, y) => y.value - x.value || y.owned.length - x.owned.length || x.w.name.localeCompare(y.w.name)
-    : (x, y) => y.owned.length - x.owned.length || y.value - x.value || x.w.name.localeCompare(y.w.name));
+    : (x, y) => y.n - x.n || y.value - x.value || x.w.name.localeCompare(y.w.name));
   let html;
   if (!state.waifus.length){
     const quick = ["Iono", "Lillie", "Marnie", "Cynthia", "Misty", "Erika", "Penny", "Nessa", "Serena", "Acerola", "Irida", "Rosa"];
@@ -2267,7 +2321,7 @@ function renderWaifu(){
       <p>Add a trainer by typing her name in the box above (suggestions appear as you type) and click Add. Her Supporter cards show up so you can tap the ones you have. After that, this page shows <b>only the cards you own</b>, grouped by character, so there are no empty spaces.</p>
       <p>Or start with one of these:</p><div class="wquick">${quick.map(n => `<button class="btn light-dark" data-wadd="${esc(n)}">${esc(n)}</button>`).join("")}</div></div>`;
   } else {
-    const chips = infos.length > 1 ? `<nav class="wjump" aria-label="Jump to a character">${infos.map(x => `<button data-wjump="${esc(x.k)}">${esc(x.w.name)} <b>${x.owned.length}</b></button>`).join("")}</nav>` : "";
+    const chips = infos.length > 1 ? `<nav class="wjump" aria-label="Jump to a character">${infos.map(x => `<button data-wjump="${esc(x.k)}">${esc(x.w.name)} <b>${x.n}</b></button>`).join("")}</nav>` : "";
     let shownCards = 0;
     const secs = infos.map(x => {
       const { w, k, cards, owned } = x, open = !V && (wui.missing || waifuOpen.has(k));
@@ -2283,7 +2337,7 @@ function renderWaifu(){
         : `<p class="wsec-empty">${open ? `You have all ${cards.length} of her cards!` : `None marked yet. Tap <b>＋ Find more</b> to see her ${cards.length} card${cards.length === 1 ? "" : "s"} and tap the ones you have.`}</p>`;
       const left = cards ? cards.length - owned.length : 0;
       return `<section class="wsec" data-wkey="${esc(k)}">
-        <div class="wsec-head"><h3>${esc(w.name)}</h3><span class="wsec-sub"><b>${owned.length}</b> card${owned.length === 1 ? "" : "s"}${x.value ? " · " + money(x.value, "USD") : ""}</span>
+        <div class="wsec-head"><h3>${esc(w.name)}</h3><span class="wsec-sub"><b>${x.n}</b> card${x.n === 1 ? "" : "s"}${x.value ? " · " + money(x.value, "USD") : ""}</span>
           ${V ? "" : `<span class="wsec-act">${cards && (left || waifuOpen.has(k)) && !wui.missing ? `<button class="btn ${waifuOpen.has(k) ? "" : "light-dark"}" data-wfind="${esc(k)}">${waifuOpen.has(k) ? "Done" : `＋ Find more <small>(${left})</small>`}</button>` : ""}
             <button class="wx" data-wremove="${esc(k)}" aria-label="Remove ${esc(w.name)}" title="Remove ${esc(w.name)}">×</button></span>`}</div>
         ${open && cards && miss.length ? `<p class="whint">Faded cards are ones you don’t have yet. Tap one to mark it as owned.</p>` : ""}
@@ -2327,16 +2381,16 @@ $("main").addEventListener("click", e => {
 // Homepage: one tile per character with her best cards (owned only, no progress bar, so no "missing" feeling).
 function waifuHomeHtml(V){
   const infos = state.waifus.map(waifuInfo).filter(x => !V || x.owned.length)
-    .sort((x, y) => y.owned.length - x.owned.length || y.value - x.value || x.w.name.localeCompare(y.w.name));
+    .sort((x, y) => y.n - x.n || y.value - x.value || x.w.name.localeCompare(y.w.name));
   if (!infos.length) return "";
-  const n = new Set(infos.flatMap(x => x.owned.map(c => idKey(x.w, c)))).size;
+  const n = new Set(infos.flatMap(x => x.owned.flatMap(c => [idKey(x.w, c), ...extraCards(x.w, c).map(e => xKey(x.w, e))]))).size;
   return `<section><div class="hsec"><h3>Waifu</h3><p><b>${n}</b> card${n === 1 ? "" : "s"} · ${infos.length} character${infos.length === 1 ? "" : "s"}</p></div>
     <div class="tiles">${infos.map(x => {
       const best = x.owned.filter(c => cardImages(c, cardLang(x.w, c))).sort((a, b) => cardValue(x.w, b) - cardValue(x.w, a)).slice(0, 3);
       return `<button class="tile" data-go="waifu" data-key="${esc(x.k)}">
         <div class="stack n${best.length}">${best.map(c => `<span>${homePic(x.w, c)}</span>`).join("")}</div>
         <span class="tile-name">${esc(x.w.name)}</span>
-        <span class="tile-sub">${x.cards ? `<span><b>${x.owned.length}</b> card${x.owned.length === 1 ? "" : "s"}</span><span>${x.value ? money(x.value, "USD") : ""}</span>` : "<span>Loading…</span>"}</span></button>`;
+        <span class="tile-sub">${x.cards ? `<span><b>${x.n}</b> card${x.n === 1 ? "" : "s"}</span><span>${x.value ? money(x.value, "USD") : ""}</span>` : "<span>Loading…</span>"}</span></button>`;
     }).join("")}</div></section>`;
 }
 
@@ -2965,7 +3019,7 @@ function shareData(cat = state.cat){
     const i = k.indexOf(":"), lang = k.slice(0, i);
     if (langs.has(lang)) (owned[lang] ||= []).push(k.slice(i + 1));
   });
-  return { v: 1, d: new Date().toISOString().slice(0, 10), a: state.artists.map(a => [a.name, a.lang]), p: state.pokemon.map(p => [p.name, p.lang]), f: state.fullArts.map(e => [e.lang, e.id, e.vid || 0, e.tp || 0]), m: state.masterSets.map(x => [x.name, x.groups]), y: state.waifus.map(w => [w.name, w.lang]), w: Object.entries(state.versions), o: owned, c: cat,
+  return { v: 1, d: new Date().toISOString().slice(0, 10), a: state.artists.map(a => [a.name, a.lang]), p: state.pokemon.map(p => [p.name, p.lang]), f: state.fullArts.map(e => [e.lang, e.id, e.vid || 0, e.tp || 0]), m: state.masterSets.map(x => [x.name, x.groups]), y: state.waifus.map(w => [w.name, w.lang]), z: Object.entries(state.extraVers), w: Object.entries(state.versions), o: owned, c: cat,
     x: Object.entries(state.dex).filter(([, e]) => e.s).map(([n, e]) => [+n, e.s]) };
 }
 
@@ -3015,6 +3069,7 @@ async function openShared(code, data){
             masterSets: (d.m || []).map(([name, groups]) => ({ name, groups, lang: "tcgp", kind: "ms" })),
             fullArts: (d.f || []).map(([lang, id, vid, tp]) => ({ lang, id, ...(vid ? { vid } : {}), ...(tp ? { tp } : {}) })),
             versions: Object.fromEntries(Array.isArray(d.w) ? d.w : []),
+            extraVers: Object.fromEntries(Array.isArray(d.z) ? d.z : []),
             dex: Object.fromEntries((Array.isArray(d.x) ? d.x : []).map(([n, s]) => [n, { s }])),
             cat: d.c === "sir" ? "fa" : ["ex", "poke", "fa", "top", "ms", "home", "dex", "waifu"].includes(d.c) ? d.c : "artists", exSub: "all" };
   state.active = state.artists[0] ? akey(state.artists[0]) : null;
