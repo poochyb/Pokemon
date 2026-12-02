@@ -766,9 +766,23 @@ const WAIFU_GENERIC = ["Aroma Lady", "Beauty", "Cheerleader", "Department Store 
 WAIFU_NAMES.push(...WAIFU_GENERIC);
 // Every Supporter card name (supporters.json), so a search for "Iono" keeps "Iono" and drops "Iono's Bellibolt ex".
 // Names it doesn't know (sets newer than the file) are checked against the card's own record from TCGdex.
-let supporterNames = null;
+let supporterNames = null, supporterList = []; // (normalized for matching; as printed, for spelling)
 const supporterReady = fetch("supporters.json").then(r => r.ok ? r.json() : null)
-  .then(d => { supporterNames = new Set((d?.names || []).map(n => pokeNorm(n))); }).catch(() => { supporterNames = new Set(); });
+  .then(d => { supporterNames = new Set((d?.names || []).map(n => pokeNorm(n))); supporterList = d?.names || [];
+    // Every trainer with a Supporter card also goes in the "Add a character…" suggestions, not just WAIFU_NAMES.
+    const more = new Set(WAIFU_NAMES); (d?.names || []).forEach(n => trainerNamesOf(n).forEach(x => more.add(x)));
+    WAIFU_NAMES.splice(0, WAIFU_NAMES.length, ...[...more].sort((x, y) => x.localeCompare(y)));
+    if (state.cat === "waifu") fillDatalist($("langInput").value); })
+  .catch(() => { supporterNames = new Set(); });
+// The trainer(s) a Supporter card is named after: "Lillie's Full Force" → Lillie, "Cynthia & Caitlin" → both,
+// "Professor's Research (Professor Sada)" → Professor Sada, "Team Rocket's Ariana" → Ariana.
+function trainerNamesOf(card){
+  let n = card.replace(/\s*◇\s*$/, "").trim();
+  const inner = n.match(/\(([^)]+)\)\s*$/); if (inner) n = inner[1];
+  n = n.replace(/^Team [A-Z][\w.]*['’]s\s+/, "");
+  return n.split(/\s+&\s+/).map(x => x.replace(/['’]s(\s.*)?$/, "").trim())
+    .filter(x => x && !/^(Professor|Boss|Rocket)$/.test(x));
+}
 state.cat = state.cat || "artists";
 if (state.cat === "ex") state.cat = "home"; // the EX / Mega EX category was removed (the owner's choice)
 state.exSub = "all"; // older versions also had "EX" / "Mega EX" tabs
@@ -2229,8 +2243,22 @@ function waifuTerm(name){
   return (good.length ? good : words).sort((x, y) => y.length - x.length)[0] || name;
 }
 const pokemonCardName = n => /(?:^|[\s-])(?:ex|gx|v|vmax|vstar|v-union|break|lv\.?x|prime|legend)$/i.test(n.trim()); // "Iono's Bellibolt ex"
+// Use the capitals printed on the card when a character's name is the whole card name, written differently.
+function fixWaifuSpelling(a, k){
+  if (viewOnly) return k;
+  const best = mem.cards[k].map(c => c.name).find(n => n !== a.name && spellKey(n) === spellKey(a.name));
+  if (!best || state.waifus.some(w => w !== a && w.name === best)) return k;
+  a.name = best; const nk = wkey(a);
+  ["cards", "errors", "stale", "notes", "notFound"].forEach(f => { if (k in mem[f]){ mem[f][nk] = mem[f][k]; delete mem[f][k]; } });
+  if (listCache[k]){ listCache[nk] = listCache[k]; delete listCache[k]; }
+  if (waifuOpen.delete(k)) waifuOpen.add(nk);
+  if (waifuJump === k) waifuJump = nk;
+  save();
+  return nk;
+}
 async function loadWaifu(a){
-  const k = wkey(a);
+  let k = wkey(a);
+  const k0 = k;
   if ((mem.cards[k] && !mem.stale[k]) || mem.loading[k]) return;
   mem.loading[k] = true; render();
   try {
@@ -2248,16 +2276,18 @@ async function loadWaifu(a){
       return { id: c.id, num: c.localId, name: c.name, image: c.image || "", setId: sid,
                setName: sets[sid]?.name || "", order: sets[sid]?.idx ?? 99999 };
     });
-    delete mem.errors[k]; delete mem.notFound[k]; remember(k);
+    delete mem.errors[k]; delete mem.notFound[k];
+    k = fixWaifuSpelling(a, k); // a name saved as "adventurer's discovery" takes the card's capitals
+    remember(k);
     if (!mem.cards[k].length){ mem.errors[k] = `No Supporter cards found for “${a.name}”. Check the spelling, or pick a name from the suggestions as you type.`; mem.notFound[k] = true; }
     save();
     fillDetails(a);
   } catch(e){
     useSaved(a, k, `Couldn’t reach TCGdex (${e.message}).`);
-  } finally { delete mem.loading[k]; render(); }
+  } finally { delete mem.loading[k0]; render(); }
 }
 function addWaifu(name){
-  name = exactName(name, WAIFU_NAMES) || name; // "iono" → "Iono"
+  name = exactName(name, WAIFU_NAMES) || exactName(name, supporterList) || name; // "iono" → "Iono", "adventurer's discovery" → "Adventurer's Discovery"
   const w = { name, lang: "en", kind: "waifu" }, k = wkey(w);
   if (!state.waifus.some(x => wkey(x) === k)){ state.waifus.push(w); waifuOpen.add(k); } // a new character opens with all her cards to pick from
   waifuJump = k; $("artistInput").value = "";
