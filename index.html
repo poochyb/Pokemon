@@ -751,6 +751,12 @@ const WAIFU_NAMES = ["Acerola", "Agatha", "Amarys", "Anthea", "Arezu", "Ariana",
   "Misty", "Nemona", "Nessa", "Oleana", "Olivia", "Olympia", "Opal", "Penny", "Peonia", "Perrin", "Phoebe", "Plumeria", "Poppy",
   "Professor Juniper", "Professor Sada", "Raifort", "Rika", "Rosa", "Roxanne", "Roxie", "Ryme", "Sabrina", "Serena", "Shauna",
   "Shauntal", "Skyla", "Sonia", "Tulip", "Tyme", "Whitney", "Wicke", "Winona", "Zinnia", "Zisu"];
+// Trainer classes rather than named characters ("Lady", "Pokémon Center Lady"): these match only the card with
+// exactly that name (or "Lass's Special"), so "Lady" doesn't also collect Aroma Lady, Parasol Lady and so on.
+const WAIFU_GENERIC = ["Aroma Lady", "Beauty", "Cheerleader", "Department Store Girl", "Flower Shop Lady", "Furisode Girl", "Hex Maniac",
+  "Holon Lass", "Lady", "Lady Outing", "Lass", "Miss Fortune Sisters", "Parasol Lady", "Picnicker", "Pokémon Center Lady", "Pokémon Nurse",
+  "Schoolgirl", "Twins", "Waitress"];
+WAIFU_NAMES.push(...WAIFU_GENERIC);
 // Every Supporter card name (supporters.json), so a search for "Iono" keeps "Iono" and drops "Iono's Bellibolt ex".
 // Names it doesn't know (sets newer than the file) are checked against the card's own record from TCGdex.
 let supporterNames = null;
@@ -2159,7 +2165,13 @@ addEventListener("resize", fitTopbar);
 let waifuHtml = "", waifuJump = null;
 const waifuOpen = new Set(); // characters showing their missing cards too
 const wui = { q: "", missing: false, sort: state.waifuSort || "most" };
-const WAIFU_STOP = new Set(["professor", "team", "rocket", "rocket's", "the", "and", "lady"]);
+const WAIFU_STOP = new Set(["professor", "team", "rocket", "rocket's", "the", "and", "pokemon", "pokémon"]);
+// Named characters match anywhere in a card's name ("Cynthia & Caitlin"); trainer classes match exactly.
+function waifuMatch(cardName, name){
+  if (!WAIFU_GENERIC.some(g => spellKey(g) === spellKey(name))) return isCardOf(cardName, name);
+  const n = pokeNorm(cardName).trim(), t = pokeNorm(name).trim();
+  return n === t || n.startsWith(t + "'s ");
+}
 // The word to search TCGdex for: her most telling word ("Professor Sada" → "Sada").
 function waifuTerm(name){
   const words = name.split(/[^\p{L}\p{N}'’.]+/u).filter(Boolean), good = words.filter(w => !WAIFU_STOP.has(w.toLowerCase()));
@@ -2174,7 +2186,7 @@ async function loadWaifu(a){
     const [sets, raw] = await Promise.all([loadSets(a.lang),
       getJSON(`${API}/${a.lang}/cards?name=${encodeURIComponent(waifuTerm(a.name))}`).catch(e => { if (e.status === 404) return []; throw e; }),
       supporterReady]);
-    const mine = raw.filter(c => isPhysical(c) && isCardOf(c.name, a.name) && !pokemonCardName(c.name));
+    const mine = raw.filter(c => isPhysical(c) && waifuMatch(c.name, a.name) && !pokemonCardName(c.name));
     // A name supporters.json doesn't know (a newer card, or "Lillie's Pearl"): look the card up once to see its type.
     const tt = c => state.details[ckey(a.lang, c.id)]?.tt;
     const unsure = mine.filter(c => !supporterNames.has(pokeNorm(c.name)) && !tt(c));
