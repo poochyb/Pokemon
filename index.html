@@ -342,6 +342,7 @@ dialog.share a{color:inherit}
 .wmissing:hover,.wmissing:focus-within{opacity:1}
 .wmissing .sleeve img{opacity:.75}
 .wquick{display:flex;flex-wrap:wrap;gap:.4rem}
+.wsec-done{margin-top:1rem;display:flex;justify-content:center}
 .xcount{font-family:var(--body);font-weight:400;color:var(--muted);font-size:.78rem}
 .pd-also{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem;margin:.1rem 0 .6rem;font-size:.92rem}
 .pd-also > span{color:var(--muted)}
@@ -1878,7 +1879,7 @@ function onPageClick(e){
     setOwned(a, c, true);
     li.classList.add("owned"); t.setAttribute("aria-pressed", true);
     li.querySelector(".tag").textContent = "Owned";
-    if (a.kind === "waifu"){ save(); setTimeout(renderWaifu, 250); return; }
+    if (a.kind === "waifu"){ save(); setTimeout(() => keepInPlace(`.pocket[data-list="${CSS.escape(li.dataset.list)}"][data-id="${CSS.escape(li.dataset.id)}"]`, renderWaifu), 250); return; }
     save(); renderProgress(a);
     if (ui.view !== "all") setTimeout(renderGrid, 250);
   }
@@ -2227,7 +2228,7 @@ addEventListener("resize", fitTopbar);
 // "Cynthia & Caitlin"), keeping only Supporter cards. The page shows only cards you own, so there are no empty
 // spaces; "＋ Find more" on a character (or "Show missing cards" for everyone) brings her other cards up faded,
 // and tapping one marks it owned. Owned checkmarks are the same as everywhere else (same card keys).
-let waifuHtml = "", waifuJump = null;
+let waifuHtml = "", waifuJump = null, waifuOrder = null;
 const waifuOpen = new Set(); // characters showing their missing cards too
 const wui = { q: "", missing: false, sort: state.waifuSort || "most" };
 const WAIFU_STOP = new Set(["professor", "team", "rocket", "rocket's", "the", "and", "pokemon", "pokémon"]);
@@ -2310,7 +2311,7 @@ function waifuToolbar(){
       ${viewOnly ? "" : `<label class="wmiss"><input type="checkbox" id="wMissing" ${wui.missing ? "checked" : ""}> Show missing cards</label>`}
     </div>`;
   $("wq").addEventListener("input", e => { wui.q = e.target.value; renderWaifu(); });
-  $("wSort").addEventListener("change", e => { wui.sort = state.waifuSort = e.target.value; save(); renderWaifu(); });
+  $("wSort").addEventListener("change", e => { wui.sort = state.waifuSort = e.target.value; waifuOrder = null; save(); renderWaifu(); });
   $("wMissing")?.addEventListener("change", e => { wui.missing = e.target.checked; if (!wui.missing) waifuOpen.clear(); renderWaifu(); });
 }
 function waifuPocket(w, c, own){
@@ -2344,6 +2345,13 @@ function renderWaifu(){
   infos.sort(wui.sort === "az" ? (x, y) => x.w.name.localeCompare(y.w.name)
     : wui.sort === "value" ? (x, y) => y.value - x.value || y.owned.length - x.owned.length || x.w.name.localeCompare(y.w.name)
     : (x, y) => y.n - x.n || y.value - x.value || x.w.name.localeCompare(y.w.name));
+  // While you're picking cards (Find more / Show missing), characters keep their places, so marking a card
+  // doesn't move her section up the page. The order catches up once you click Done.
+  if (!V && (wui.missing || waifuOpen.size) && waifuOrder){
+    const at = x => { const i = waifuOrder.indexOf(x.k); return i < 0 ? 1e9 : i; };
+    infos.sort((x, y) => at(x) - at(y));
+  }
+  waifuOrder = infos.map(x => x.k);
   let html;
   if (!state.waifus.length){
     const quick = ["Iono", "Lillie", "Marnie", "Cynthia", "Misty", "Erika", "Penny", "Nessa", "Serena", "Acerola", "Irida", "Rosa"];
@@ -2363,7 +2371,10 @@ function renderWaifu(){
       const err = mem.errors[k], sug = err && mem.notFound[k] && !V ? closeNames(w.name, WAIFU_NAMES) : [];
       const body = err ? `<p class="status err">${esc(err)}${sug.length ? `<span class="didyou">Did you mean ${sug.map(n => `<button data-wrename="${esc(k)}" data-name="${esc(n)}">${esc(n)}</button>`).join(" ")}?</span>` : ""}</p>`
         : !cards ? `<p class="status">Loading her cards from TCGdex…</p>`
-        : have.length + miss.length ? (mem.notes[k] ? `<p class="status">⚠️ ${esc(mem.notes[k])}</p>` : "") + `<ul class="grid">${have.map(c => waifuPocket(w, c, true)).join("")}${miss.map(c => waifuPocket(w, c, false)).join("")}</ul>`
+        : have.length + miss.length ? (mem.notes[k] ? `<p class="status">⚠️ ${esc(mem.notes[k])}</p>` : "") + `<ul class="grid">${
+            open ? [...have, ...miss].sort(byNew).map(c => waifuPocket(w, c, isOwned(w, c))).join("") // picking: cards stay put
+                 : have.map(c => waifuPocket(w, c, true)).join("")}</ul>`
+          + (open && !wui.missing ? `<div class="wsec-done"><button class="btn" data-wfind="${esc(k)}">Done with ${esc(w.name)}</button></div>` : "")
         : `<p class="wsec-empty">${open ? `You have all ${cards.length} of her cards!` : `None marked yet. Tap <b>＋ Find more</b> to see her ${cards.length} card${cards.length === 1 ? "" : "s"} and tap the ones you have.`}</p>`;
       const left = cards ? cards.length - owned.length : 0;
       return `<section class="wsec" data-wkey="${esc(k)}">
@@ -2381,6 +2392,13 @@ function renderWaifu(){
     if (sec){ waifuJump = null; scrollToSection(sec); }
   }
 }
+// Redraw without the page jumping: whatever matches `sel` stays at the same height on screen.
+function keepInPlace(sel, redraw){
+  const before = $("main").querySelector(sel)?.getBoundingClientRect().top;
+  redraw();
+  const el = $("main").querySelector(sel);
+  if (before != null && el) window.scrollBy({ top: el.getBoundingClientRect().top - before, behavior: "instant" });
+}
 function scrollToSection(sec){
   const pinned = document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
   window.scrollTo({ top: Math.max(0, scrollY + sec.getBoundingClientRect().top - Math.max(0, pinned) - 12), behavior: "smooth" });
@@ -2391,7 +2409,13 @@ $("main").addEventListener("click", e => {
   const j = e.target.closest("[data-wjump]");
   if (j){ const sec = $("main").querySelector(`.wsec[data-wkey="${CSS.escape(j.dataset.wjump)}"]`); if (sec) scrollToSection(sec); return; }
   const f = e.target.closest("[data-wfind]");
-  if (f){ const k = f.dataset.wfind; if (waifuOpen.has(k)) waifuOpen.delete(k); else waifuOpen.add(k); renderWaifu(); return; }
+  if (f){ const k = f.dataset.wfind, sel = `.wsec[data-wkey="${CSS.escape(k)}"]`;
+    if (waifuOpen.has(k)) waifuOpen.delete(k); else waifuOpen.add(k);
+    const sec = $("main").querySelector(sel), atBottom = f.closest(".wsec-done");
+    renderWaifu();
+    const now = $("main").querySelector(sel); // Done at the bottom of her cards: bring her heading back into view
+    if (now && (atBottom || now.getBoundingClientRect().top < 0)) scrollToSection(now);
+    return; }
   const rn = e.target.closest("[data-wrename]");
   if (rn){
     const w = state.waifus.find(x => wkey(x) === rn.dataset.wrename); if (!w) return;
