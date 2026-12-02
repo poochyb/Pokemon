@@ -322,6 +322,29 @@ dialog.share a{color:inherit}
 .menu-list button:hover{background:var(--line)}
 
 .empty{max-width:34rem;padding:1rem 0}
+/* Waifu: one section per character, owned cards only (missing ones only when asked for, faded) */
+.wjump{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 1.25rem}
+.wjump button{border:1px solid var(--line);background:var(--page);border-radius:999px;padding:.25rem .75rem;cursor:pointer;font-size:.9rem}
+.wjump button b{font-family:var(--display);color:var(--gold);margin-left:.15rem}
+.wjump button:hover{border-color:var(--gold)}
+.wsec{margin:0 0 2.25rem;scroll-margin-top:1rem}
+.wsec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .8rem;border-bottom:2px solid var(--line);padding-bottom:.4rem;margin:0 0 1rem}
+.wsec-head h3{font:800 1.5rem/1.15 var(--display);margin:0;letter-spacing:-.02em}
+.wsec-sub{color:var(--muted)}
+.wsec-sub b{color:var(--ink);font-family:var(--display)}
+.wsec-act{margin-left:auto;display:flex;align-items:center;gap:.35rem}
+.wsec-act small{opacity:.75}
+.wx{border:0;background:none;color:var(--muted);font-size:1.3rem;line-height:1;cursor:pointer;padding:.15rem .4rem;border-radius:6px}
+.wx:hover{color:var(--danger);background:rgba(127,140,160,.15)}
+.wsec-empty,.whint{color:var(--muted);margin:0 0 1rem}
+.whint{font-size:.9rem;margin-top:-.4rem}
+.wmissing{opacity:.55;transition:opacity .2s}
+.wmissing:hover,.wmissing:focus-within{opacity:1}
+.wmissing .sleeve img{opacity:.75}
+.wquick{display:flex;flex-wrap:wrap;gap:.4rem}
+.wmiss{display:flex;align-items:center;gap:.35rem;white-space:nowrap;font-size:.95rem;cursor:pointer}
+body.view-only .wsec-act{display:none}
+
 .empty h2{margin-bottom:.75rem;font-size:clamp(1.8rem,5vw,2.6rem)}
 footer{padding:1rem var(--gutter) 2rem;color:var(--muted);font-size:.9rem}
 
@@ -678,7 +701,7 @@ const isMega = name => /^(M|Mega)\s/.test(name);
 const isEX = name => /[\s-]ex$/i.test(name);
 const pkey = p => "poke|" + p.lang + "|" + p.name;
 const mkey = m => "ms|" + m.groups.join(",");
-const lkey = a => a.kind in FIXED ? "cat:" + a.kind : a.kind === "poke" ? pkey(a) : a.kind === "ms" ? mkey(a) : akey(a); // key for loaded card lists
+const lkey = a => a.kind in FIXED ? "cat:" + a.kind : a.kind === "poke" ? pkey(a) : a.kind === "ms" ? mkey(a) : a.kind === "waifu" ? wkey(a) : akey(a); // key for loaded card lists
 // Master Sets: one tab per set; every card in every printing TCGplayer sells (from sets/<groupId>.json,
 // written by the daily price job). Owned flags use keys like "tcgp:<productId>~Reverse Holofoil".
 if (!state.masterSets){ // first time: start with the 30th Celebration master set the owner asked for
@@ -715,6 +738,24 @@ state.activeMs = state.activeMs || (state.masterSets[0] ? mkey(state.masterSets[
 // Pokémon category: one sub-tab per Pokémon you add (like artists).
 state.pokemon = (state.pokemon || []).map(p => ({ name: p.name, lang: p.lang || "en", kind: "poke" }));
 state.activePoke = state.activePoke || null;
+// Waifu category: female trainers' Supporter cards, one section per character on a single page.
+// Only cards you own are shown (no empty spaces); "Find more" / "Show missing" brings the rest up faded.
+state.waifus = (Array.isArray(state.waifus) ? state.waifus : []).map(w => ({ name: w.name, lang: w.lang || "en", kind: "waifu" }));
+const wkey = w => "waifu|" + w.lang + "|" + w.name;
+// Suggestions for "Add a character…" (any name works, these are just the female trainers with Supporter cards).
+const WAIFU_NAMES = ["Acerola", "Agatha", "Amarys", "Anthea", "Arezu", "Ariana", "Bea", "Bebe", "Bertha", "Bianca", "Bonnie", "Briar",
+  "Brigette", "Caitlin", "Candela", "Candice", "Carmine", "Cheryl", "Concordia", "Cynthia", "Cyllene", "Daisy", "Dawn", "Dendra",
+  "Diantha", "Drasna", "Elesa", "Emma", "Eri", "Erika", "Fantina", "Flannery", "Gardenia", "Geeta", "Gloria", "Hapu", "Hilda", "Honey",
+  "Iono", "Irida", "Iris", "Janine", "Jasmine", "Jessie", "Kahili", "Karen", "Katy", "Klara", "Korrina", "Lacey", "Lana", "Lanette",
+  "Lillie", "Lisia", "Liza", "Lorelei", "Lusamine", "Mallow", "Marley", "Marnie", "Mars", "Mary", "Mela", "Melony", "Mina", "Miriam",
+  "Misty", "Nemona", "Nessa", "Oleana", "Olivia", "Olympia", "Opal", "Penny", "Peonia", "Perrin", "Phoebe", "Plumeria", "Poppy",
+  "Professor Juniper", "Professor Sada", "Raifort", "Rika", "Rosa", "Roxanne", "Roxie", "Ryme", "Sabrina", "Serena", "Shauna",
+  "Shauntal", "Skyla", "Sonia", "Tulip", "Tyme", "Whitney", "Wicke", "Winona", "Zinnia", "Zisu"];
+// Every Supporter card name (supporters.json), so a search for "Iono" keeps "Iono" and drops "Iono's Bellibolt ex".
+// Names it doesn't know (sets newer than the file) are checked against the card's own record from TCGdex.
+let supporterNames = null;
+const supporterReady = fetch("supporters.json").then(r => r.ok ? r.json() : null)
+  .then(d => { supporterNames = new Set((d?.names || []).map(n => pokeNorm(n))); }).catch(() => { supporterNames = new Set(); });
 state.cat = state.cat || "artists";
 if (state.cat === "ex") state.cat = "home"; // the EX / Mega EX category was removed (the owner's choice)
 state.exSub = "all"; // older versions also had "EX" / "Mega EX" tabs
@@ -746,14 +787,14 @@ async function loadNames(lang){
 let pokeNames = null;
 fetch("pokemon-names.json").then(r => r.ok ? r.json() : null).then(d => { pokeNames = d; fillDatalist($("langInput").value); if (state.cat === "dex" || state.cat === "home") render(); }).catch(() => {});
 function fillDatalist(lang){
-  const names = state.cat === "ms" ? (setIndex || []).map(g => g.name)
+  const names = state.cat === "ms" ? (setIndex || []).map(g => g.name) : state.cat === "waifu" ? WAIFU_NAMES
     : state.cat === "poke" || state.cat === "fa" ? (pokeNames?.[lang] || pokeNames?.en || []) : (mem.names[lang] || []);
   $("artistList").innerHTML = names.filter(Boolean).map(n => `<option value="${esc(n)}">`).join("");
 }
 function updateAddBox(){
-  const poke = state.cat === "poke", fa = state.cat === "fa", ms = state.cat === "ms";
-  $("artistInput").placeholder = ms ? "Add a set…" : fa ? "Add a card…" : poke ? "Add a Pokémon…" : "Add an artist…";
-  $("artistInput").setAttribute("aria-label", ms ? "Set name" : fa ? "Card name to search for" : poke ? "Pokémon name" : "Artist name");
+  const poke = state.cat === "poke", fa = state.cat === "fa", ms = state.cat === "ms", wf = state.cat === "waifu";
+  $("artistInput").placeholder = ms ? "Add a set…" : fa ? "Add a card…" : poke ? "Add a Pokémon…" : wf ? "Add a character…" : "Add an artist…";
+  $("artistInput").setAttribute("aria-label", ms ? "Set name" : fa ? "Card name to search for" : poke ? "Pokémon name" : wf ? "Trainer’s name" : "Artist name");
   fillDatalist($("langInput").value);
 }
 
@@ -958,6 +999,7 @@ async function loadArtist(a){
   if (a.kind === "top") return;
   if (a.kind === "poke") return loadPokemon(a);
   if (a.kind === "ms") return loadMasterSet(a);
+  if (a.kind === "waifu") return loadWaifu(a);
   const k = akey(a);
   if ((mem.cards[k] && !mem.stale[k]) || mem.loading[k]) return;
   mem.loading[k] = true; render();
@@ -1169,7 +1211,7 @@ function keepDetails(lang, d, id = d.id){
   const plain = vs.filter(x => !x.stamp?.length && (x.size || "standard") === "standard");
   const main = ["holo", "normal", "reverse"].map(t => plain.find(x => x.type === t)).find(Boolean) || plain[0];
   const tp = main?.thirdParty?.tcgplayer;
-  state.details[k] = { r: d.rarity || "", s: d.set?.name || "", ...(d.set?.cardCount?.official ? { o: d.set.cardCount.official } : {}) }; // o = set size, for "108/088"
+  state.details[k] = { r: d.rarity || "", s: d.set?.name || "", ...(d.category ? { tt: d.category === "Trainer" ? d.trainerType || "Trainer" : d.category } : {}), ...(d.set?.cardCount?.official ? { o: d.set.cardCount.official } : {}) }; // o = set size, for "108/088"
   const cmk = d.pricing?.cardmarket, cm = cmk && (cmk.avg1 || cmk.avg7 || cmk.avg30) ? { a1: cmk.avg1, a7: cmk.avg7, a30: cmk.avg30 } : null;
   // Every version of the card, for the "Your version" picker: id, label, TCGplayer product and type.
   const list = vs.length > 1 ? vs.filter(x => x.variantId).map(x => ({ id: x.variantId, l: versionLabel(x), ty: x.type || "", ...(x.thirdParty?.tcgplayer ? { tp: x.thirdParty.tcgplayer } : {}) })) : [];
@@ -1261,14 +1303,15 @@ async function fillDetails(a, ownedOnly = false){
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   save(); if (isShowing(a)) renderGrid(); else { renderTotal(); renderTabs(); }
+  if (a.kind === "waifu" && state.cat === "home") render();
 }
 
 function activeArtist(){ return state.artists.find(a => akey(a) === state.active) || null; }
 // The list on screen: the chosen artist, or the EX category.
 function activePoke(){ return state.pokemon.find(p => pkey(p) === state.activePoke) || null; }
 function activeMs(){ return state.masterSets.find(m => mkey(m) === state.activeMs) || null; }
-function activeList(){ if (state.cat === "home" || state.cat === "dex") return null; return fixedList(state.cat) || (state.cat === "poke" ? activePoke() : state.cat === "ms" ? activeMs() : activeArtist()); }
-function isShowing(a){ const cur = activeList(); return !!cur && lkey(cur) === lkey(a); }
+function activeList(){ if (state.cat === "home" || state.cat === "dex" || state.cat === "waifu") return null; return fixedList(state.cat) || (state.cat === "poke" ? activePoke() : state.cat === "ms" ? activeMs() : activeArtist()); }
+function isShowing(a){ if (state.cat === "waifu") return a.kind === "waifu"; const cur = activeList(); return !!cur && lkey(cur) === lkey(a); }
 // Cards in a list; for EX, narrowed to the chosen sub-tab (All / EX / Mega EX).
 function cardsOf(a, sub = state.exSub){
   if (a.kind === "top") return ownedEverywhere();
@@ -1312,7 +1355,7 @@ function setOwned(a, c, on){
   return was; // the keys that were ticked before (so Undo can put back exactly those)
 }
 function ownedCount(a, sub){ return (cardsOf(a, sub) || []).filter(c => isOwned(a, c)).length; }
-function allLists(){ return [FA_LIST, ...state.artists, ...state.pokemon, ...state.masterSets]; } // EX / Mega EX removed
+function allLists(){ return [FA_LIST, ...state.artists, ...state.pokemon, ...state.waifus, ...state.masterSets]; } // EX / Mega EX removed
 // Every owned card from every loaded list, each once, tagged with its language.
 // A card owned in two lists (say a Pokémon tab and a master set) counts once: the first copy, unless only a later one has a price.
 // A printing-only match (key "tcgp:…") prefers the master-set copy, which has that printing's own price.
@@ -1330,25 +1373,25 @@ function ownedEverywhere(){
 // The add-able lists (artists or Pokémon) for the current category, and which one is open.
 const userLists = () => state.cat === "poke" ? state.pokemon : state.cat === "ms" ? state.masterSets : state.artists;
 const activeKeyOf = () => state.cat === "poke" ? state.activePoke : state.cat === "ms" ? state.activeMs : state.active;
-function setActiveKey(k){ if (state.cat === "poke") state.activePoke = k; else if (state.cat === "ms") state.activeMs = k; else state.active = k; }
+function setActiveKey(k){ if (state.cat === "waifu"){ waifuJump = k; return; } if (state.cat === "poke") state.activePoke = k; else if (state.cat === "ms") state.activeMs = k; else state.active = k; }
 function langLabel(l){ return l === "en" || l === "tcgp" ? "" : " (" + l.toUpperCase() + ")"; }
 function setName(a, c){ return c.setName || state.details[ckey(cardLang(a, c), c.id)]?.s || c.setId; }
 
 function renderCats(){
   if (state.cat === "ex") state.cat = "home"; // EX / Mega EX was removed; old share links and backups land on the homepage
-  $("cats").innerHTML = [["artists", "Artists"], ["poke", "Pokémon"], ["fa", "Chase Cards"], ["ms", "Master Sets"], ["dex", "Pokédex"]].map(([v, label]) =>
+  $("cats").innerHTML = [["artists", "Artists"], ["poke", "Pokémon"], ["waifu", "Waifu"], ["fa", "Chase Cards"], ["ms", "Master Sets"], ["dex", "Pokédex"]].map(([v, label]) =>
     `<button data-cat="${v}" aria-pressed="${state.cat === v}">${label}</button>`).join("");
   document.body.classList.toggle("cat-fixed", state.cat === "ex" || state.cat === "top" || state.cat === "home" || state.cat === "dex"); // no add box there
   document.body.classList.toggle("cat-home", state.cat === "home");
-  document.body.classList.toggle("cat-ms", state.cat === "ms"); // master sets: no language menu
+  document.body.classList.toggle("cat-ms", state.cat === "ms" || state.cat === "waifu"); // master sets, Waifu: no language menu (English names)
   document.body.classList.toggle("cat-dex", state.cat === "dex");
-  document.body.classList.toggle("no-tabs", isFixedCat(state.cat) || state.cat === "home" || state.cat === "dex"); // EX, Full Arts, Most valuable, home: no sub-tabs
+  document.body.classList.toggle("no-tabs", isFixedCat(state.cat) || state.cat === "home" || state.cat === "dex" || state.cat === "waifu"); // EX, Full Arts, Most valuable, home: no sub-tabs
   $("total").classList.toggle("on", state.cat === "top");
 }
 
 function renderTabs(){
   renderCats();
-  if (drag || state.cat === "home" || state.cat === "dex") return; // don't redraw tabs mid-drag (endDrag redraws them); home has none
+  if (drag || state.cat === "home" || state.cat === "dex" || state.cat === "waifu") return; // don't redraw tabs mid-drag (endDrag redraws them); home has none
   if (state.cat === "top" || state.cat === "fa"){
     const a = FIXED[state.cat], cards = cardsOf(a);
     const [, tip] = cards ? pctLabel(ownedCount(a), cards.length) : ["…", "Loading…"];
@@ -1411,9 +1454,11 @@ function render(){
   renderTotal();
   const a = activeList(), m = $("main"), tb = $("toolbar");
   if (state.cat !== "dex") delete tb.dataset.dex; // the Pokédex toolbar is drawn once, then only updated
+  if (state.cat !== "waifu"){ delete tb.dataset.waifu; waifuHtml = ""; }
   if (state.cat === "home"){ tb.hidden = true; renderHome(); return; }
   homeHtml = "";
   if (state.cat === "dex"){ renderDex(); return; }
+  if (state.cat === "waifu"){ renderWaifu(); return; }
   if (!a){
     tb.hidden = true;
     m.innerHTML = state.cat === "ms" ? `<div class="empty"><h2>Start a master set</h2>
@@ -1489,6 +1534,7 @@ function renderProgress(a){
 }
 
 function renderGrid(){
+  if (state.cat === "waifu") return renderWaifu();
   const a = activeList(); if (!a || !$("grid")) return;
   const k = lkey(a), cards = cardsOf(a), st = $("status");
   if (mem.errors[k]) {
@@ -1587,6 +1633,7 @@ $("addForm").addEventListener("submit", e => {
   if (!name) return;
   if (state.cat === "fa"){ searchCards(name, lang); $("artistInput").value = ""; return; }
   if (state.cat === "ms"){ addMasterSet(name); return; }
+  if (state.cat === "waifu"){ addWaifu(name); return; }
   if (isFixedCat(state.cat)) state.cat = "artists";
   name = exactName(name, knownNames({ kind: state.cat === "poke" ? "poke" : "", lang })) || name; // "pikachu" → "Pikachu"
   const a = state.cat === "poke" ? { name, lang, kind: "poke" } : { name, lang }, list = userLists();
@@ -1770,13 +1817,15 @@ function onPageClick(e){
   if (z){ $("zoomImg").src = z.dataset.zoom; $("zoomDlg").showModal(); return; }
   const t = e.target.closest(".toggle");
   if (t){
-    const a = activeList(), li = t.closest(".pocket"), lang = li.dataset.lang || a.lang;
+    const li = t.closest(".pocket"), a = li.dataset.list ? allLists().find(x => lkey(x) === li.dataset.list) : activeList(); if (!a) return;
+    const lang = li.dataset.lang || a.lang;
     const c = (cardsOf(a) || []).find(x => x.id === li.dataset.id && cardLang(a, x) === lang); if (!c) return;
     // A card you own opens its price history (unmarking lives in there); a missing card becomes owned.
     if (isOwned(a, c) || viewOnly){ openPriceHistory(a, c); return; }
     setOwned(a, c, true);
     li.classList.add("owned"); t.setAttribute("aria-pressed", true);
     li.querySelector(".tag").textContent = "Owned";
+    if (a.kind === "waifu"){ save(); setTimeout(renderWaifu, 250); return; }
     save(); renderProgress(a);
     if (ui.view !== "all") setTimeout(renderGrid, 250);
   }
@@ -1824,13 +1873,13 @@ const ins = { by: "count", range: "1M", showAll: {}, portfolio: null, portfolioK
 // Every owned card once, with what it belongs to: categories, artist tabs, Pokémon tabs, set and price.
 function ownedProfile(){
   const cards = new Map();
-  const note = (k, c, a, fn) => { const e = cards.get(k) || { c, lang: cardLang(a, c), a, artists: new Set(), pokes: new Set(), mss: new Set(), fa: false, ex: false };
+  const note = (k, c, a, fn) => { const e = cards.get(k) || { c, lang: cardLang(a, c), a, artists: new Set(), pokes: new Set(), mss: new Set(), waifus: new Set(), fa: false, ex: false };
     fn(e); cards.set(k, e); };
   allLists().forEach(a => (cardsOf(a) || []).forEach(c => {
     const k = idKey(a, c); if (!isOwned(a, c)) return;
     const old = cards.get(k); if (old && !priceOf(old.a, old.c)?.p && priceOf(a, c)?.p){ old.c = c; old.a = a; old.lang = cardLang(a, c); }
     note(k, c, a, e => { if (a.kind === "fa") e.fa = true; else if (a.kind === "ex") e.ex = true; else if (a.kind === "ms") e.mss.add(a.name);
-      else if (a.kind === "poke") e.pokes.add(a.name); else e.artists.add(a.name); });
+      else if (a.kind === "poke") e.pokes.add(a.name); else if (a.kind === "waifu") e.waifus.add(a.name); else e.artists.add(a.name); });
   }));
   cards.forEach((e, k) => { e.k = k; e.price = priceOf(e.a, e.c)?.p; e.set = setName(e.a, e.c); });
   return [...cards.values()];
@@ -1854,10 +1903,11 @@ function renderInsights(){
     all.forEach(e => [].concat(keyOf(e)).filter(Boolean).forEach(name => { const r = g.get(name) || { name, n: 0, v: 0 }; r.n++; r.v += usd(e); g.set(name, r); }));
     return { label, rows: [...g.values()] }; };
   const sections = [
-    group("By category", e => [e.fa && "Chase Cards", e.ex && "EX / Mega EX", e.mss.size && "Master Sets", e.pokes.size && "In a Pokémon tab", e.artists.size && "In an artist tab"]),
+    group("By category", e => [e.fa && "Chase Cards", e.ex && "EX / Mega EX", e.mss.size && "Master Sets", e.pokes.size && "In a Pokémon tab", e.waifus.size && "Waifu", e.artists.size && "In an artist tab"]),
     group("By master set", e => [...e.mss]),
     group("By artist", e => [...e.artists]),
     group("By Pokémon", e => [...e.pokes]),
+    group("By character (Waifu)", e => [...e.waifus]),
     group("By set", e => e.set),
   ].filter(sec => sec.rows.length);
   const bars = sec => {
@@ -2054,7 +2104,7 @@ $("zoomClose").addEventListener("click", () => $("zoomDlg").close());
 $("zoomDlg").addEventListener("click", e => { if (e.target === $("zoomDlg")) $("zoomDlg").close(); });
 
 // What a backup holds (the Backup file and the cloud backup use the same format).
-const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), versions: state.versions, seeded: state.seeded, dex: state.dex, owned: state.owned });
+const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), waifus: state.waifus.length ? state.waifus.map(w => ({ name: w.name, lang: w.lang })) : undefined, versions: state.versions, seeded: state.seeded, dex: state.dex, owned: state.owned });
 function applyBackup(d){
   if (!Array.isArray(d?.artists) || !d.owned || typeof d.owned !== "object") throw new Error("not a backup");
   state.artists = d.artists.map(a => ({ name: a.name, lang: a.lang || "en" }));
@@ -2064,6 +2114,7 @@ function applyBackup(d){
   if (Array.isArray(d.masterSets)){ state.masterSets = d.masterSets.map(x => ({ name: x.name, groups: x.groups, lang: "tcgp", kind: "ms" })); state.activeMs = state.masterSets[0] ? mkey(state.masterSets[0]) : null; }
   state.versions = d.versions && typeof d.versions === "object" ? d.versions : {};
   if (Array.isArray(d.seeded)) state.seeded = [...new Set([...state.seeded, ...d.seeded])];
+  if (Array.isArray(d.waifus)) state.waifus = d.waifus.map(w => ({ name: w.name, lang: w.lang || "en", kind: "waifu" })); // older backups leave Waifu as is
   if (d.dex && typeof d.dex === "object") state.dex = d.dex; // backups from before the Pokédex binder leave it as is
   state.owned = d.owned; state.active = state.artists[0] ? akey(state.artists[0]) : null;
   save(); render(); allLists().forEach(loadArtist);
@@ -2099,6 +2150,183 @@ function fitTopbar(){
 }
 new ResizeObserver(fitTopbar).observe(topbar);
 addEventListener("resize", fitTopbar);
+
+// ----- Waifu: female trainers' Supporter cards, one section per character -----
+// Each character's cards come from TCGdex (cards whose name includes hers, e.g. "Iono", "Lillie's Determination",
+// "Cynthia & Caitlin"), keeping only Supporter cards. The page shows only cards you own, so there are no empty
+// spaces; "＋ Find more" on a character (or "Show missing cards" for everyone) brings her other cards up faded,
+// and tapping one marks it owned. Owned checkmarks are the same as everywhere else (same card keys).
+let waifuHtml = "", waifuJump = null;
+const waifuOpen = new Set(); // characters showing their missing cards too
+const wui = { q: "", missing: false, sort: state.waifuSort || "most" };
+const WAIFU_STOP = new Set(["professor", "team", "rocket", "rocket's", "the", "and", "lady"]);
+// The word to search TCGdex for: her most telling word ("Professor Sada" → "Sada").
+function waifuTerm(name){
+  const words = name.split(/[^\p{L}\p{N}'’.]+/u).filter(Boolean), good = words.filter(w => !WAIFU_STOP.has(w.toLowerCase()));
+  return (good.length ? good : words).sort((x, y) => y.length - x.length)[0] || name;
+}
+const pokemonCardName = n => /(?:^|[\s-])(?:ex|gx|v|vmax|vstar|v-union|break|lv\.?x|prime|legend)$/i.test(n.trim()); // "Iono's Bellibolt ex"
+async function loadWaifu(a){
+  const k = wkey(a);
+  if ((mem.cards[k] && !mem.stale[k]) || mem.loading[k]) return;
+  mem.loading[k] = true; render();
+  try {
+    const [sets, raw] = await Promise.all([loadSets(a.lang),
+      getJSON(`${API}/${a.lang}/cards?name=${encodeURIComponent(waifuTerm(a.name))}`).catch(e => { if (e.status === 404) return []; throw e; }),
+      supporterReady]);
+    const mine = raw.filter(c => isPhysical(c) && isCardOf(c.name, a.name) && !pokemonCardName(c.name));
+    // A name supporters.json doesn't know (a newer card, or "Lillie's Pearl"): look the card up once to see its type.
+    const tt = c => state.details[ckey(a.lang, c.id)]?.tt;
+    const unsure = mine.filter(c => !supporterNames.has(pokeNorm(c.name)) && !tt(c));
+    await Promise.all(unsure.slice(0, 40).map(c => getJSON(`${API}/${a.lang}/cards/${encodeURIComponent(c.id)}`)
+      .then(d => keepDetails(a.lang, d, c.id)).catch(() => {})));
+    mem.cards[k] = mine.filter(c => supporterNames.has(pokeNorm(c.name)) || tt(c) === "Supporter").map(c => {
+      const sid = setIdOf(c.id);
+      return { id: c.id, num: c.localId, name: c.name, image: c.image || "", setId: sid,
+               setName: sets[sid]?.name || "", order: sets[sid]?.idx ?? 99999 };
+    });
+    delete mem.errors[k]; delete mem.notFound[k]; remember(k);
+    if (!mem.cards[k].length){ mem.errors[k] = `No Supporter cards found for “${a.name}”. Check the spelling, or pick a name from the suggestions as you type.`; mem.notFound[k] = true; }
+    save();
+    fillDetails(a);
+  } catch(e){
+    useSaved(a, k, `Couldn’t reach TCGdex (${e.message}).`);
+  } finally { delete mem.loading[k]; render(); }
+}
+function addWaifu(name){
+  name = exactName(name, WAIFU_NAMES) || name; // "iono" → "Iono"
+  const w = { name, lang: "en", kind: "waifu" }, k = wkey(w);
+  if (!state.waifus.some(x => wkey(x) === k)){ state.waifus.push(w); waifuOpen.add(k); } // a new character opens with all her cards to pick from
+  waifuJump = k; $("artistInput").value = "";
+  save(); render(); loadWaifu(state.waifus.find(x => wkey(x) === k));
+}
+function waifuInfo(w){
+  const cards = cardsOf(w); if (!cards) return { w, k: wkey(w), cards: null, owned: [], value: 0 };
+  const owned = cards.filter(c => isOwned(w, c));
+  return { w, k: wkey(w), cards, owned, value: owned.reduce((t, c) => t + cardValue(w, c), 0) };
+}
+function waifuToolbar(){
+  const tb = $("toolbar"); tb.hidden = false;
+  if (tb.dataset.waifu) return; // drawn once, so typing in the find box isn't interrupted
+  tb.dataset.waifu = "1";
+  tb.innerHTML = `<div class="tb-head"><h2><button class="tb-title" type="button" data-to-top title="Back to top">Waifu</button></h2><div class="count" id="wCount"></div><div class="count" id="wValue"></div></div>
+    <div class="filters">
+      <input id="wq" type="search" placeholder="Find a card or character" aria-label="Find a card or character" value="${esc(wui.q)}">
+      <select id="wSort" aria-label="Order of characters">
+        ${[["most", "Most cards first"], ["az", "A–Z"], ["value", "Highest value first"]].map(([v, l]) => `<option value="${v}" ${wui.sort === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+      ${viewOnly ? "" : `<label class="wmiss"><input type="checkbox" id="wMissing" ${wui.missing ? "checked" : ""}> Show missing cards</label>`}
+    </div>`;
+  $("wq").addEventListener("input", e => { wui.q = e.target.value; renderWaifu(); });
+  $("wSort").addEventListener("change", e => { wui.sort = state.waifuSort = e.target.value; save(); renderWaifu(); });
+  $("wMissing")?.addEventListener("change", e => { wui.missing = e.target.checked; if (!wui.missing) waifuOpen.clear(); renderWaifu(); });
+}
+function waifuPocket(w, c, own){
+  const L = cardLang(w, c), sn = setName(w, c), pr = priceOf(w, c), pic = cardImages(c, L);
+  const vl = chosenVersion(ckey(L, c.id))?.l || "", r = rarityOf(L, c);
+  const priceTxt = !pr ? `<span class="price muted">Price loading…</span>`
+    : pr.p ? `<span class="price">${money(pr.p.v, pr.p.c)}</span>` : `<span class="price muted">No price data</span>`;
+  const img = pic ? `<img loading="lazy" src="${esc(pic.small)}" alt="${esc(c.name)}, ${esc(sn)}" onerror="noPicture(this)">`
+                  : `<span class="noimg">No image yet<br>${esc(c.name)}</span>`;
+  return `<li class="pocket ${own ? "owned" : "wmissing"}" data-id="${esc(c.id)}" data-lang="${esc(L)}" data-list="${esc(wkey(w))}">
+    <button class="toggle" aria-pressed="${own}" aria-label="${esc(c.name)}, ${esc(sn)} number ${esc(c.num)}${own ? "" : ", tap to mark as owned"}">
+      <span class="sleeve">${img}</span><span class="tag">${own ? "Owned" : "＋ I have it"}</span></button>
+    ${pic ? `<button class="zoom" data-zoom="${esc(pic.large)}" aria-label="Enlarge ${esc(c.name)}">⤢</button>` : ""}
+    <div class="meta"><strong>${esc(c.name)}</strong><span>${esc(sn)} #${esc(c.num)}</span>${vl || r ? `<span>${esc(vl || r)}</span>` : ""}${priceTxt}</div></li>`;
+}
+function renderWaifu(){
+  if (state.cat !== "waifu") return;
+  waifuToolbar(); renderTotal();
+  const V = viewOnly, q = pokeNorm(wui.q.trim());
+  const byNew = (x, y) => y.order - x.order || String(x.num).localeCompare(String(y.num), undefined, { numeric: true });
+  let infos = state.waifus.map(waifuInfo);
+  // the whole page's numbers: each physical card once (a "Cynthia & Caitlin" card is in both sections)
+  const uniq = new Map(); infos.forEach(x => x.owned.forEach(c => { const k = idKey(x.w, c); if (!uniq.has(k)) uniq.set(k, priceOf(x.w, c)); }));
+  const pending = infos.some(x => !x.cards);
+  $("wCount").innerHTML = `<strong>${uniq.size}</strong> card${uniq.size === 1 ? "" : "s"} · ${state.waifus.length} character${state.waifus.length === 1 ? "" : "s"}`;
+  $("wValue").innerHTML = `Owned value <strong>${sumValue([...uniq.values()])}</strong>${pending ? " <small>(loading…)</small>" : ""}`;
+  if (V) infos = infos.filter(x => x.owned.length); // a shared view shows only characters with cards
+  infos.sort(wui.sort === "az" ? (x, y) => x.w.name.localeCompare(y.w.name)
+    : wui.sort === "value" ? (x, y) => y.value - x.value || y.owned.length - x.owned.length || x.w.name.localeCompare(y.w.name)
+    : (x, y) => y.owned.length - x.owned.length || y.value - x.value || x.w.name.localeCompare(y.w.name));
+  let html;
+  if (!state.waifus.length){
+    const quick = ["Iono", "Lillie", "Marnie", "Cynthia", "Misty", "Erika", "Penny", "Nessa", "Serena", "Acerola", "Irida", "Rosa"];
+    html = V ? `<div class="empty"><p>No Waifu cards here yet.</p></div>` : `<div class="empty"><h2>Your Waifu binder</h2>
+      <p>Add a trainer by typing her name in the box above (suggestions appear as you type) and click Add. Her Supporter cards show up so you can tap the ones you have. After that, this page shows <b>only the cards you own</b>, grouped by character, so there are no empty spaces.</p>
+      <p>Or start with one of these:</p><div class="wquick">${quick.map(n => `<button class="btn light-dark" data-wadd="${esc(n)}">${esc(n)}</button>`).join("")}</div></div>`;
+  } else {
+    const chips = infos.length > 1 ? `<nav class="wjump" aria-label="Jump to a character">${infos.map(x => `<button data-wjump="${esc(x.k)}">${esc(x.w.name)} <b>${x.owned.length}</b></button>`).join("")}</nav>` : "";
+    let shownCards = 0;
+    const secs = infos.map(x => {
+      const { w, k, cards, owned } = x, open = !V && (wui.missing || waifuOpen.has(k));
+      const nameHit = q && pokeNorm(w.name).includes(q);
+      const match = c => !q || nameHit || pokeNorm(c.name).includes(q) || pokeNorm(setName(w, c)).includes(q);
+      const have = owned.filter(match).sort(byNew), miss = open && cards ? cards.filter(c => !isOwned(w, c) && match(c)).sort(byNew) : [];
+      if (q && !nameHit && !have.length && !miss.length) return "";
+      shownCards += have.length + miss.length;
+      const err = mem.errors[k], sug = err && mem.notFound[k] && !V ? closeNames(w.name, WAIFU_NAMES) : [];
+      const body = err ? `<p class="status err">${esc(err)}${sug.length ? `<span class="didyou">Did you mean ${sug.map(n => `<button data-wrename="${esc(k)}" data-name="${esc(n)}">${esc(n)}</button>`).join(" ")}?</span>` : ""}</p>`
+        : !cards ? `<p class="status">Loading her cards from TCGdex…</p>`
+        : have.length + miss.length ? (mem.notes[k] ? `<p class="status">⚠️ ${esc(mem.notes[k])}</p>` : "") + `<ul class="grid">${have.map(c => waifuPocket(w, c, true)).join("")}${miss.map(c => waifuPocket(w, c, false)).join("")}</ul>`
+        : `<p class="wsec-empty">${open ? `You have all ${cards.length} of her cards!` : `None marked yet. Tap <b>＋ Find more</b> to see her ${cards.length} card${cards.length === 1 ? "" : "s"} and tap the ones you have.`}</p>`;
+      const left = cards ? cards.length - owned.length : 0;
+      return `<section class="wsec" data-wkey="${esc(k)}">
+        <div class="wsec-head"><h3>${esc(w.name)}</h3><span class="wsec-sub"><b>${owned.length}</b> card${owned.length === 1 ? "" : "s"}${x.value ? " · " + money(x.value, "USD") : ""}</span>
+          ${V ? "" : `<span class="wsec-act">${cards && (left || waifuOpen.has(k)) && !wui.missing ? `<button class="btn ${waifuOpen.has(k) ? "" : "light-dark"}" data-wfind="${esc(k)}">${waifuOpen.has(k) ? "Done" : `＋ Find more <small>(${left})</small>`}</button>` : ""}
+            <button class="wx" data-wremove="${esc(k)}" aria-label="Remove ${esc(w.name)}" title="Remove ${esc(w.name)}">×</button></span>`}</div>
+        ${open && cards && miss.length ? `<p class="whint">Faded cards are ones you don’t have yet. Tap one to mark it as owned.</p>` : ""}
+        ${body}</section>`;
+    }).join("");
+    html = chips + (q && !shownCards ? `<p class="status">No cards or characters match “${esc(wui.q)}”.</p>` : "") + secs;
+  }
+  if (html !== waifuHtml){ waifuHtml = html; $("main").innerHTML = `<div class="waifu">${html}</div>`; }
+  if (waifuJump){
+    const sec = $("main").querySelector(`.wsec[data-wkey="${CSS.escape(waifuJump)}"]`);
+    if (sec){ waifuJump = null; scrollToSection(sec); }
+  }
+}
+function scrollToSection(sec){
+  const pinned = document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
+  window.scrollTo({ top: Math.max(0, scrollY + sec.getBoundingClientRect().top - Math.max(0, pinned) - 12), behavior: "smooth" });
+}
+$("main").addEventListener("click", e => {
+  if (state.cat !== "waifu") return;
+  const add = e.target.closest("[data-wadd]"); if (add){ addWaifu(add.dataset.wadd); return; }
+  const j = e.target.closest("[data-wjump]");
+  if (j){ const sec = $("main").querySelector(`.wsec[data-wkey="${CSS.escape(j.dataset.wjump)}"]`); if (sec) scrollToSection(sec); return; }
+  const f = e.target.closest("[data-wfind]");
+  if (f){ const k = f.dataset.wfind; if (waifuOpen.has(k)) waifuOpen.delete(k); else waifuOpen.add(k); renderWaifu(); return; }
+  const rn = e.target.closest("[data-wrename]");
+  if (rn){
+    const w = state.waifus.find(x => wkey(x) === rn.dataset.wrename); if (!w) return;
+    const old = wkey(w), i = state.waifus.indexOf(w);
+    ["cards", "errors", "stale", "notes", "notFound"].forEach(fl => delete mem[fl][old]); delete listCache[old];
+    state.waifus.splice(i, 1); waifuOpen.delete(old); addWaifu(rn.dataset.name); return;
+  }
+  const rm = e.target.closest("[data-wremove]");
+  if (rm && !viewOnly){
+    const i = state.waifus.findIndex(x => wkey(x) === rm.dataset.wremove); if (i < 0) return;
+    const w = state.waifus[i];
+    if (!confirm(`Remove ${w.name} from Waifu? Your owned checkmarks are kept, and come back if you add her again.`)) return;
+    state.waifus.splice(i, 1); save(); render();
+    showUndo(`${w.name} removed from Waifu.`, () => { state.waifus.splice(i, 0, w); save(); render(); loadWaifu(w); });
+  }
+});
+// Homepage: one tile per character with her best cards (owned only, no progress bar, so no "missing" feeling).
+function waifuHomeHtml(V){
+  const infos = state.waifus.map(waifuInfo).filter(x => !V || x.owned.length)
+    .sort((x, y) => y.owned.length - x.owned.length || y.value - x.value || x.w.name.localeCompare(y.w.name));
+  if (!infos.length) return "";
+  const n = new Set(infos.flatMap(x => x.owned.map(c => idKey(x.w, c)))).size;
+  return `<section><div class="hsec"><h3>Waifu</h3><p><b>${n}</b> card${n === 1 ? "" : "s"} · ${infos.length} character${infos.length === 1 ? "" : "s"}</p></div>
+    <div class="tiles">${infos.map(x => {
+      const best = x.owned.filter(c => cardImages(c, cardLang(x.w, c))).sort((a, b) => cardValue(x.w, b) - cardValue(x.w, a)).slice(0, 3);
+      return `<button class="tile" data-go="waifu" data-key="${esc(x.k)}">
+        <div class="stack n${best.length}">${best.map(c => `<span>${homePic(x.w, c)}</span>`).join("")}</div>
+        <span class="tile-name">${esc(x.w.name)}</span>
+        <span class="tile-sub">${x.cards ? `<span><b>${x.owned.length}</b> card${x.owned.length === 1 ? "" : "s"}</span><span>${x.value ? money(x.value, "USD") : ""}</span>` : "<span>Loading…</span>"}</span></button>`;
+    }).join("")}</div></section>`;
+}
 
 // ----- Homepage -----
 // Opened by clicking the title (and shown when the site opens): your best cards, your favorite artists and
@@ -2188,6 +2416,7 @@ function renderHome(){
       <div class="tiles">${state.artists.map(a => listTile(a, "artists")).join("")}</div></section>` : ""}
     ${state.pokemon.length ? `<section><div class="hsec"><h3>Favorite Pokémon</h3></div>
       <div class="tiles">${state.pokemon.map(p => listTile(p, "poke")).join("")}</div></section>` : ""}
+    ${waifuHomeHtml(V)}
     ${dexHomeHtml(V)}
     ${msInfo.length ? `<section><div class="hsec"><h3>Master sets</h3></div><div class="msrows">${msInfo.map(x => `<button class="msrow" data-go="ms" data-key="${esc(mkey(x.m))}">
         <span class="msrow-top"><b>${esc(x.m.name)}</b><span>${x.all ? x.pct + "%" : ""}</span></span>
@@ -2724,12 +2953,12 @@ function shareData(cat = state.cat){
     const i = k.indexOf(":"), lang = k.slice(0, i);
     if (langs.has(lang)) (owned[lang] ||= []).push(k.slice(i + 1));
   });
-  return { v: 1, d: new Date().toISOString().slice(0, 10), a: state.artists.map(a => [a.name, a.lang]), p: state.pokemon.map(p => [p.name, p.lang]), f: state.fullArts.map(e => [e.lang, e.id, e.vid || 0, e.tp || 0]), m: state.masterSets.map(x => [x.name, x.groups]), w: Object.entries(state.versions), o: owned, c: cat,
+  return { v: 1, d: new Date().toISOString().slice(0, 10), a: state.artists.map(a => [a.name, a.lang]), p: state.pokemon.map(p => [p.name, p.lang]), f: state.fullArts.map(e => [e.lang, e.id, e.vid || 0, e.tp || 0]), m: state.masterSets.map(x => [x.name, x.groups]), y: state.waifus.map(w => [w.name, w.lang]), w: Object.entries(state.versions), o: owned, c: cat,
     x: Object.entries(state.dex).filter(([, e]) => e.s).map(([n, e]) => [+n, e.s]) };
 }
 
 $("shareBtn").addEventListener("click", async () => {
-  if (!state.artists.length && !state.pokemon.length && !state.fullArts.length && !Object.keys(state.owned).length && !Object.keys(state.dex).length){ alert("Mark some cards as owned first, then share."); return; }
+  if (!state.artists.length && !state.pokemon.length && !state.waifus.length && !state.fullArts.length && !Object.keys(state.owned).length && !Object.keys(state.dex).length){ alert("Mark some cards as owned first, then share."); return; }
   const b = $("shareBtn"); b.disabled = true;
   let url = null;
   try { url = await shortShareLink(); } catch(e){}
@@ -2770,11 +2999,12 @@ async function openShared(code, data){
   const mine = state; // reuse this browser's cached card details and prices; nothing is saved
   state = { artists: d.a.map(([name, lang]) => ({ name, lang })), owned, details: mine.details, prices: mine.prices, active: null,
             pokemon: (d.p || []).map(([name, lang]) => ({ name, lang, kind: "poke" })),
+            waifus: (Array.isArray(d.y) ? d.y : []).map(([name, lang]) => ({ name, lang: lang || "en", kind: "waifu" })),
             masterSets: (d.m || []).map(([name, groups]) => ({ name, groups, lang: "tcgp", kind: "ms" })),
             fullArts: (d.f || []).map(([lang, id, vid, tp]) => ({ lang, id, ...(vid ? { vid } : {}), ...(tp ? { tp } : {}) })),
             versions: Object.fromEntries(Array.isArray(d.w) ? d.w : []),
             dex: Object.fromEntries((Array.isArray(d.x) ? d.x : []).map(([n, s]) => [n, { s }])),
-            cat: d.c === "sir" ? "fa" : ["ex", "poke", "fa", "top", "ms", "home", "dex"].includes(d.c) ? d.c : "artists", exSub: "all" };
+            cat: d.c === "sir" ? "fa" : ["ex", "poke", "fa", "top", "ms", "home", "dex", "waifu"].includes(d.c) ? d.c : "artists", exSub: "all" };
   state.active = state.artists[0] ? akey(state.artists[0]) : null;
   state.activePoke = state.pokemon[0] ? pkey(state.pokemon[0]) : null;
   state.activeMs = state.masterSets[0] ? mkey(state.masterSets[0]) : null;
