@@ -774,6 +774,9 @@ const WAIFU_GENERIC = ["Aroma Lady", "Beauty", "Cheerleader", "Department Store 
   "Holon Lass", "Lady", "Lady Outing", "Lass", "Miss Fortune Sisters", "Parasol Lady", "Picnicker", "Pokémon Center Lady", "Pokémon Nurse",
   "Schoolgirl", "Twins", "Waitress"];
 WAIFU_NAMES.push(...WAIFU_GENERIC);
+const WAIFU_FEMALE = [...WAIFU_NAMES]; // (WAIFU_NAMES later gets every trainer, for suggestions; this stays the female ones)
+// Trainers added by themselves because you own one of their Supporter cards in another section (so removing one sticks).
+state.waifuAuto = Array.isArray(state.waifuAuto) ? state.waifuAuto : [];
 // Every Supporter card name (supporters.json), so a search for "Iono" keeps "Iono" and drops "Iono's Bellibolt ex".
 // Names it doesn't know (sets newer than the file) are checked against the card's own record from TCGdex.
 let supporterNames = null, supporterList = []; // (normalized for matching; as printed, for spelling)
@@ -782,7 +785,8 @@ const supporterReady = fetch("supporters.json").then(r => r.ok ? r.json() : null
     // Every trainer with a Supporter card also goes in the "Add a character…" suggestions, not just WAIFU_NAMES.
     const more = new Set(WAIFU_NAMES); (d?.names || []).forEach(n => trainerNamesOf(n).forEach(x => more.add(x)));
     WAIFU_NAMES.splice(0, WAIFU_NAMES.length, ...[...more].sort((x, y) => x.localeCompare(y)));
-    if (state.cat === "waifu") fillDatalist($("langInput").value); })
+    if (state.cat === "waifu") fillDatalist($("langInput").value);
+    if (typeof render === "function") render(); }) // so trainers from other sections get picked up
   .catch(() => { supporterNames = new Set(); });
 // The trainer(s) a Supporter card is named after: "Lillie's Full Force" → Lillie, "Cynthia & Caitlin" → both,
 // "Professor's Research (Professor Sada)" → Professor Sada, "Team Rocket's Ariana" → Ariana.
@@ -1511,6 +1515,7 @@ function updateTabArrows(){
 
 function render(){
   linkFromKnown();
+  autoAddWaifus();
   renderTabs();
   renderTotal();
   const a = activeList(), m = $("main"), tb = $("toolbar");
@@ -2184,7 +2189,7 @@ $("zoomClose").addEventListener("click", () => $("zoomDlg").close());
 $("zoomDlg").addEventListener("click", e => { if (e.target === $("zoomDlg")) $("zoomDlg").close(); });
 
 // What a backup holds (the Backup file and the cloud backup use the same format).
-const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), waifus: state.waifus.length ? state.waifus.map(w => ({ name: w.name, lang: w.lang })) : undefined, versions: state.versions, extraVers: Object.keys(state.extraVers).length ? state.extraVers : undefined, seeded: state.seeded, dex: state.dex, owned: state.owned });
+const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), waifus: state.waifus.length ? state.waifus.map(w => ({ name: w.name, lang: w.lang })) : undefined, waifuAuto: state.waifuAuto.length ? state.waifuAuto : undefined, versions: state.versions, extraVers: Object.keys(state.extraVers).length ? state.extraVers : undefined, seeded: state.seeded, dex: state.dex, owned: state.owned });
 function applyBackup(d){
   if (!Array.isArray(d?.artists) || !d.owned || typeof d.owned !== "object") throw new Error("not a backup");
   state.artists = d.artists.map(a => ({ name: a.name, lang: a.lang || "en" }));
@@ -2195,6 +2200,7 @@ function applyBackup(d){
   state.versions = d.versions && typeof d.versions === "object" ? d.versions : {};
   if (Array.isArray(d.seeded)) state.seeded = [...new Set([...state.seeded, ...d.seeded])];
   if (d.extraVers && typeof d.extraVers === "object") state.extraVers = d.extraVers; // older backups leave extra versions as they are
+  if (Array.isArray(d.waifuAuto)) state.waifuAuto = [...new Set([...state.waifuAuto, ...d.waifuAuto])];
   if (Array.isArray(d.waifus)) state.waifus = d.waifus.map(w => ({ name: w.name, lang: w.lang || "en", kind: "waifu" })); // older backups leave Waifu as is
   if (d.dex && typeof d.dex === "object") state.dex = d.dex; // backups from before the Pokédex binder leave it as is
   state.owned = d.owned; state.active = state.artists[0] ? akey(state.artists[0]) : null;
@@ -2301,6 +2307,41 @@ async function loadWaifu(a){
   } catch(e){
     useSaved(a, k, `Couldn’t reach TCGdex (${e.message}).`);
   } finally { delete mem.loading[k0]; render(); }
+}
+// Bring in female trainers whose Supporter cards you own in other sections (artist / Pokémon tabs, Chase Cards,
+// master sets): e.g. a full art Misty ticked in a master set adds Misty here. Each trainer is added once.
+let waifuAutoSig = "", waifuAutoMsg = { t: 0, names: [] };
+function autoAddWaifus(){
+  if (viewOnly || !supporterNames?.size) return;
+  const lists = allLists().filter(a => a.kind !== "waifu" && a.kind !== "top");
+  const sig = [Object.keys(state.owned).length, state.waifus.length, state.waifuAuto.length, ...lists.map(a => (cardsOf(a) || []).length)].join();
+  if (sig === waifuAutoSig) return;
+  waifuAutoSig = sig;
+  const female = new Map(WAIFU_FEMALE.map(n => [spellKey(n), n])), have = new Set(state.waifus.map(w => spellKey(w.name)));
+  const done = new Set(state.waifuAuto.map(spellKey)), added = [];
+  lists.forEach(a => (cardsOf(a) || []).forEach(c => {
+    if (!c.name || !isOwned(a, c)) return;
+    // TCGplayer names can carry extras: "Misty's Favor - 202/214", "Iono (Full Art)"
+    const clean = c.name.replace(/\s*\[[^\]]*\]/g, "").replace(/\s+-\s+[^-]*\d[^-]*$/, "").replace(/\s*\((?:full art|secret|alternate[^)]*|special[^)]*|[^)]*rare[^)]*|[^)]*holo[^)]*)\)\s*$/i, "").trim();
+    const base = clean.replace(/\s*\([^)]*\)\s*$/, "").trim();
+    if (!supporterNames.has(pokeNorm(clean)) && !supporterNames.has(pokeNorm(base))) return; // not a Supporter card
+    [...trainerNamesOf(clean), ...trainerNamesOf(base)].forEach(t => { // ("Erika (100)" → Erika; "(Professor Sada)" → her)
+      const n = female.get(spellKey(t)), key = n && spellKey(n);
+      if (!n || have.has(key) || done.has(key)) return;
+      if (WAIFU_GENERIC.includes(n) && !waifuMatch(base, n)) return; // "Lady" only for the card named "Lady"
+      have.add(key); added.push(n);
+    });
+  }));
+  if (!added.length) return;
+  added.forEach(n => { state.waifus.push({ name: n, lang: "en", kind: "waifu" }); state.waifuAuto.push(n); });
+  save();
+  setTimeout(() => { added.forEach(n => loadWaifu(state.waifus.find(w => w.name === n))); render(); }, 0);
+  // one message for everyone found in the first seconds (lists finish loading one after another)
+  if (Date.now() - waifuAutoMsg.t > 10000) waifuAutoMsg.names = [];
+  waifuAutoMsg.t = Date.now(); waifuAutoMsg.names.push(...added);
+  const all = [...waifuAutoMsg.names];
+  showUndo(`Added ${all.join(", ")} to Waifu (you own ${all.length === 1 ? "her" : "their"} cards in other sections).`, () => {
+    state.waifus = state.waifus.filter(w => !all.includes(w.name)); save(); render(); });
 }
 function addWaifu(name){
   name = exactName(name, WAIFU_NAMES) || exactName(name, supporterList) || name; // "iono" → "Iono", "adventurer's discovery" → "Adventurer's Discovery"
