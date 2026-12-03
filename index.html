@@ -2243,7 +2243,7 @@ addEventListener("resize", fitTopbar);
 // "Cynthia & Caitlin"), keeping only Supporter cards. The page shows only cards you own, so there are no empty
 // spaces; "＋ Find more" on a character (or "Show missing cards" for everyone) brings her other cards up faded,
 // and tapping one marks it owned. Owned checkmarks are the same as everywhere else (same card keys).
-let waifuHtml = "", waifuJump = null, waifuOrder = null, waifuJumpLoad = null, waifuScrolled = false;
+let waifuHtml = "", waifuJump = null, waifuOrder = null, waifuFirst = null, waifuJumpLoad = null, waifuScrolled = false;
 ["wheel", "touchmove", "keydown"].forEach(ev => addEventListener(ev, () => { waifuScrolled = true; }, { passive: true }));
 // Scroll to a trainer's box once the page has settled (the phone keyboard closing can move the page).
 function jumpToWaifu(k){
@@ -2275,6 +2275,7 @@ function fixWaifuSpelling(a, k){
   if (waifuOpen.delete(k)) waifuOpen.add(nk);
   if (waifuJump === k) waifuJump = nk;
   if (waifuJumpLoad === k) waifuJumpLoad = nk;
+  if (waifuFirst === k) waifuFirst = nk;
   save();
   return nk;
 }
@@ -2346,7 +2347,7 @@ function autoAddWaifus(){
 function addWaifu(name){
   name = exactName(name, WAIFU_NAMES) || exactName(name, supporterList) || name; // "iono" → "Iono", "adventurer's discovery" → "Adventurer's Discovery"
   const w = { name, lang: "en", kind: "waifu" }, k = wkey(w);
-  if (!state.waifus.some(x => wkey(x) === k)){ state.waifus.push(w); waifuOpen.add(k); } // a new character opens with all her cards to pick from
+  if (!state.waifus.some(x => wkey(x) === k)){ state.waifus.push(w); waifuOpen.add(k); waifuFirst = k; } // new: first on the page while you pick // a new character opens with all her cards to pick from
   waifuJump = waifuJumpLoad = k; waifuScrolled = false; $("artistInput").value = "";
   $("artistInput").blur(); // close the phone keyboard first, so it doesn't undo the scroll
   save(); render(); loadWaifu(state.waifus.find(x => wkey(x) === k));
@@ -2408,6 +2409,10 @@ function renderWaifu(){
     const at = x => { const i = waifuOrder.indexOf(x.k); return i < 0 ? 1e9 : i; };
     infos.sort((x, y) => at(x) - at(y));
   }
+  // A trainer you just added stays first on the page until you click Done (at the end she'd be stuck at the bottom of the screen).
+  if (waifuFirst && !waifuOpen.has(waifuFirst)) waifuFirst = null;
+  const fi = waifuFirst ? infos.findIndex(x => x.k === waifuFirst) : -1;
+  if (fi > 0) infos.unshift(...infos.splice(fi, 1));
   waifuOrder = infos.map(x => x.k);
   let html;
   if (!state.waifus.length){
