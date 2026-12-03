@@ -327,9 +327,18 @@ dialog.share a{color:inherit}
 .wjump button{border:1px solid var(--line);background:var(--page);border-radius:999px;padding:.25rem .75rem;cursor:pointer;font-size:.9rem}
 .wjump button b{font-family:var(--display);color:var(--gold);margin-left:.15rem}
 .wjump button:hover{border-color:var(--gold)}
-.wsec{margin:0 0 2.25rem;scroll-margin-top:1rem}
-.wsec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .8rem;border-bottom:2px solid var(--line);padding-bottom:.4rem;margin:0 0 1rem}
-.wsec-head h3{font:800 1.5rem/1.15 var(--display);margin:0;letter-spacing:-.02em}
+.waifu{--cw:150px;--wgap:1rem}
+.wshelf{display:flex;flex-wrap:wrap;gap:1.1rem;align-items:flex-start}
+.wsec{box-sizing:border-box;flex:0 1 auto;scroll-margin-top:1rem;background:var(--desk);border-radius:14px;padding:.8rem .8rem 1rem;
+  width:min(100%, calc(var(--n) * var(--cw) + (var(--n) - 1) * var(--wgap) + 1.6rem))}
+.wsec .grid{grid-template-columns:repeat(auto-fill,minmax(var(--cw),1fr));gap:1.1rem var(--wgap)}
+.wsec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem;border-bottom:2px solid var(--line);padding-bottom:.4rem;margin:0 0 .8rem}
+.wsec-head h3{font:800 1.3rem/1.15 var(--display);margin:0;letter-spacing:-.02em;overflow-wrap:anywhere}
+.wsec{position:relative;container:wsec / inline-size}
+@container wsec (max-width: 380px){ /* narrow boxes: × in the corner, Find more on its own line */
+  .wsec-head{padding-right:1.7rem} .wsec-act{margin-left:0;flex-basis:100%} .wsec-act .btn{flex:1;font-size:.9rem}
+  .wsec-act .wx{position:absolute;top:.55rem;right:.4rem} .wsec-sub{white-space:nowrap;font-size:.85rem} }
+@media (max-width:600px){ .waifu{--cw:128px;--wgap:.6rem} .wshelf{gap:.6rem} .wsec{padding:.6rem .6rem .8rem} .wsec-head h3{font-size:1.1rem} }
 .wsec-sub{color:var(--muted)}
 .wsec-sub b{color:var(--ink);font-family:var(--display)}
 .wsec-act{margin-left:auto;display:flex;align-items:center;gap:.35rem}
@@ -2377,14 +2386,17 @@ function renderWaifu(){
           + (open && !wui.missing ? `<div class="wsec-done"><button class="btn" data-wfind="${esc(k)}">Done with ${esc(w.name)}</button></div>` : "")
         : `<p class="wsec-empty">${open ? `You have all ${cards.length} of her cards!` : `None marked yet. Tap <b>＋ Find more</b> to see her ${cards.length} card${cards.length === 1 ? "" : "s"} and tap the ones you have.`}</p>`;
       const left = cards ? cards.length - owned.length : 0;
-      return `<section class="wsec" data-wkey="${esc(k)}">
+      // Shelf: each box is as wide as the cards in it (a 1-card trainer is a narrow box beside the others);
+      // a box with a message instead of cards is two cards wide.
+      const across = cards && !err && have.length + miss.length ? (open ? have.length + miss.length : have.length) : 2;
+      return `<section class="wsec" data-wkey="${esc(k)}" style="--n:${across}">
         <div class="wsec-head"><h3>${esc(w.name)}</h3><span class="wsec-sub"><b>${x.n}</b> card${x.n === 1 ? "" : "s"}${x.value ? " · " + money(x.value, "USD") : ""}</span>
           ${V ? "" : `<span class="wsec-act">${cards && (left || waifuOpen.has(k)) && !wui.missing ? `<button class="btn ${waifuOpen.has(k) ? "" : "light-dark"}" data-wfind="${esc(k)}">${waifuOpen.has(k) ? "Done" : `＋ Find more <small>(${left})</small>`}</button>` : ""}
             <button class="wx" data-wremove="${esc(k)}" aria-label="Remove ${esc(w.name)}" title="Remove ${esc(w.name)}">×</button></span>`}</div>
         ${open && cards && miss.length ? `<p class="whint">Faded cards are ones you don’t have yet. Tap one to mark it as owned.</p>` : ""}
         ${body}</section>`;
     }).join("");
-    html = chips + (q && !shownCards ? `<p class="status">No cards or characters match “${esc(wui.q)}”.</p>` : "") + secs;
+    html = chips + (q && !shownCards ? `<p class="status">No cards or characters match “${esc(wui.q)}”.</p>` : "") + `<div class="wshelf">${secs}</div>`;
   }
   if (html !== waifuHtml){ waifuHtml = html; $("main").innerHTML = `<div class="waifu">${html}</div>`; }
   if (waifuJump){
