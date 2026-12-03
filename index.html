@@ -2970,7 +2970,9 @@ const gistBody = (d, savedAt) => JSON.stringify({ files: { [GIST_FILE]: { conten
 async function readGist(){
   const g = await gh(`/gists/${cloud.gist}`), f = g.files?.[GIST_FILE];
   if (!f) return null;
-  return JSON.parse(f.truncated ? await (await fetch(f.raw_url, { cache: "no-store" })).text() : f.content);
+  const d = JSON.parse(f.truncated ? await (await fetch(f.raw_url, { cache: "no-store" })).text() : f.content);
+  Object.defineProperty(d, "_upd", { value: g.updated_at || "" }); // GitHub's time for this version (not saved with the data)
+  return d;
 }
 const whenText = t => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const cardCount = d => Object.keys(d?.owned || {}).length;
@@ -2980,6 +2982,11 @@ function cloudSoon(){ // after a change to the collection itself (not just refre
 }
 // Compare this device with the cloud copy: load the cloud copy if only it changed, save this device's if only it
 // changed, and ask if both did (for example, cards marked on the phone while the laptop was offline).
+// Save this device's collection to the cloud, remembering GitHub's time for that version.
+async function saveGist(data, savedAt){
+  const g = await gh(`/gists/${cloud.gist}`, { method: "PATCH", body: gistBody(data, savedAt) });
+  if (g?.updated_at) cloud.upd = g.updated_at;
+}
 async function cloudSync(){
   if (!cloud.gist || viewOnly) return;
   if (cloudBusy){ cloudAgain = true; return cloudBusy; }
@@ -2988,33 +2995,39 @@ async function cloudSync(){
     try {
       const remote = await readGist();
       let remoteChanged = remote && remote.savedAt !== cloud.synced, localChanged = collectionHash() !== cloud.hash;
+      // GitHub can briefly answer with the version before our last save: an older copy than the one we have isn't a change
+      if (remoteChanged && cloud.upd && remote._upd && remote._upd < cloud.upd) remoteChanged = false;
       const { savedAt: _s, app: _a, ...remoteData } = remote || {};
       if (remoteChanged && localChanged && JSON.stringify(remoteData) === JSON.stringify(backupData())){ // same change on both
         Object.assign(cloud, { hash: collectionHash(), synced: remote.savedAt }); remoteChanged = localChanged = false;
       }
       let useRemote = remoteChanged && !localChanged;
       if (remoteChanged && localChanged){
-        useRemote = !cardCount(backupData()) || confirm(`Your cloud backup was changed somewhere else (saved ${whenText(remote.savedAt)}, ${cardCount(remote)} cards), and this device has changes too (${cardCount(backupData())} cards).\n\nOK: use the cloud copy on this device.\nCancel: keep this device’s collection and save it to the cloud.\n\n(Either way, the other copy stays in the cloud backup’s older versions.)`);
+        // Asked already about this same cloud copy and you kept this device's: don't ask again, just save this device's
+        useRemote = cloud.keptLocal === remote.savedAt ? false : !cardCount(backupData()) || confirm(`Your cloud backup was changed somewhere else (saved ${whenText(remote.savedAt)}, ${cardCount(remote)} cards), and this device has changes too (${cardCount(backupData())} cards).\n\nOK: use the cloud copy on this device.\nCancel: keep this device’s collection and save it to the cloud.\n\n(Either way, the other copy stays in the cloud backup’s older versions.)`);
+        if (!useRemote){ cloud.keptLocal = remote.savedAt; keepCloud(); }
       }
       if (useRemote && localChanged && cardCount(backupData())){
         // keep this device's version as an older version in the cloud backup, then go back to the cloud copy
         const { savedAt, app, ...cloudCopy } = remote, t = Date.now();
-        await gh(`/gists/${cloud.gist}`, { method: "PATCH", body: gistBody(backupData(), t) });
-        await gh(`/gists/${cloud.gist}`, { method: "PATCH", body: gistBody(cloudCopy, t + 1) });
+        await saveGist(backupData(), t);
+        await saveGist(cloudCopy, t + 1);
         remote.savedAt = t + 1;
       }
       if (useRemote){
         applyBackup(remote);
         Object.assign(cloud, { hash: collectionHash(), synced: remote.savedAt });
+        if (remote._upd) cloud.upd = remote._upd;
       } else if (localChanged || !remote || state.seeded.some(x => !(remote.seeded || []).includes(x))){ // also share which sets were added
         const savedAt = Date.now(), h = collectionHash();
-        await gh(`/gists/${cloud.gist}`, { method: "PATCH", body: gistBody(backupData(), savedAt) });
+        await saveGist(backupData(), savedAt);
         Object.assign(cloud, { hash: h, synced: savedAt });
       }
-      Object.assign(cloud, { at: Date.now(), err: "" });
+      Object.assign(cloud, { at: Date.now(), err: "", errMsg: "" });
       if (cloud.share) await updateShareGist().catch(() => {}); // the short share link follows every change
     } catch(e){
       cloud.err = e.status === 401 || e.status === 403 ? "token" : e.status === 404 ? "gone" : "offline";
+      cloud.errMsg = e.status ? "GitHub answered " + e.status : e.message || ""; // shown in the footer, to help find the cause
       if (cloud.err === "offline") cloudTimer = setTimeout(cloudSync, 60000); // try again in a minute
     }
     keepCloud(); renderCloud();
@@ -3029,7 +3042,7 @@ async function cloudConnect(token){
   if (gist) cloud.gist = gist.id;
   const sg = await findGist(SHARE_FILE, token).catch(() => null); // the short share link made on another device
   if (sg) cloud.share = sg.id;
-  else {
+  if (!gist){ // first device: make the backup (before, this ran whenever there was no share link yet, making a second backup)
     const savedAt = Date.now();
     const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "PYB’s TCG Collection backup (saved by the app; please keep it secret)", public: false, ...JSON.parse(gistBody(backupData(), savedAt)) }) }, token);
     Object.assign(cloud, { gist: g.id, hash: collectionHash(), synced: savedAt, at: savedAt });
@@ -3042,7 +3055,7 @@ function renderCloud(){
   st.hidden = !on || viewOnly;
   const problem = cloud.err === "token" ? "the GitHub token stopped working. Click to fix."
     : cloud.err === "gone" ? "the backup gist was deleted. Click to fix."
-    : cloud.err === "offline" ? "couldn’t reach GitHub; will retry." : "";
+    : cloud.err === "offline" ? `couldn’t save to GitHub${cloud.errMsg ? " (" + cloud.errMsg + ")" : ""}; will retry.` : "";
   st.classList.toggle("bad", !!problem);
   st.textContent = "☁️ Cloud backup: " + (problem || (cloud.at ? "saved " + whenText(cloud.at) : "on"));
   $("cloudOff").hidden = on; $("cloudOn").hidden = !on;
