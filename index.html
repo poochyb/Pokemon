@@ -351,6 +351,15 @@ dialog.share a{color:inherit}
 .wmissing:hover,.wmissing:focus-within{opacity:1}
 .wmissing .sleeve img{opacity:.75}
 .wquick{display:flex;flex-wrap:wrap;gap:.4rem}
+.wfan-tile{max-width:25rem;width:100%;align-items:stretch}
+.wfan{position:relative;height:200px;margin-bottom:.2rem;--spread:1}
+.wfan > span{position:absolute;left:50%;bottom:10px;width:118px;aspect-ratio:63/88;border-radius:7px;overflow:hidden;
+  background:rgba(127,140,160,.18);box-shadow:0 6px 16px rgba(10,14,22,.32);transform-origin:50% 100%;transition:transform .25s ease;
+  transform:translateX(calc(-50% + var(--x) * var(--spread))) translateY(var(--y)) rotate(calc(var(--r) * var(--spread)))}
+.wfan img{width:100%;height:100%;object-fit:cover;display:block}
+.wfan-tile:hover .wfan,.wfan-tile:focus-visible .wfan{--spread:1.18}
+@media (prefers-reduced-motion: reduce){ .wfan > span{transition:none} }
+@media (max-width:600px){ .wfan{height:170px;--spread:.78} .wfan > span{width:98px} .wfan-tile:hover .wfan{--spread:.9} }
 .wsec-done{margin-top:1rem;display:flex;justify-content:center}
 .xcount{font-family:var(--body);font-weight:400;color:var(--muted);font-size:.78rem}
 .pd-also{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem;margin:.1rem 0 .6rem;font-size:.92rem}
@@ -2499,19 +2508,32 @@ $("main").addEventListener("click", e => {
   }
 });
 // Homepage: one tile per character with her best cards (owned only, no progress bar, so no "missing" feeling).
+// Homepage: one tile for the whole Waifu tab (it holds every trainer card, so no tile per trainer): a fan of the
+// favorites' best cards (WAIFU_FAVS, the owner's picks), the totals, and a click opens the Waifu tab.
+const WAIFU_FAVS = ["Misty", "Cynthia", "Rosa", "Serena"];
 function waifuHomeHtml(V){
-  const infos = state.waifus.map(waifuInfo).filter(x => !V || x.owned.length)
-    .sort((x, y) => y.n - x.n || y.value - x.value || x.w.name.localeCompare(y.w.name));
+  const infos = state.waifus.map(waifuInfo).filter(x => x.owned.length);
   if (!infos.length) return "";
-  const n = new Set(infos.flatMap(x => x.owned.flatMap(c => [idKey(x.w, c), ...extraCards(x.w, c).map(e => xKey(x.w, e))]))).size;
-  return `<section><div class="hsec"><h3>Waifu</h3><p><b>${n}</b> card${n === 1 ? "" : "s"} · ${infos.length} character${infos.length === 1 ? "" : "s"}</p></div>
-    <div class="tiles">${infos.map(x => {
-      const best = x.owned.filter(c => cardImages(c, cardLang(x.w, c))).sort((a, b) => cardValue(x.w, b) - cardValue(x.w, a)).slice(0, 3);
-      return `<button class="tile" data-go="waifu" data-key="${esc(x.k)}">
-        <div class="stack n${best.length}">${best.map(c => `<span>${homePic(x.w, c)}</span>`).join("")}</div>
-        <span class="tile-name">${esc(x.w.name)}</span>
-        <span class="tile-sub">${x.cards ? `<span><b>${x.n}</b> card${x.n === 1 ? "" : "s"}</span><span>${x.value ? money(x.value, "USD") : ""}</span>` : "<span>Loading…</span>"}</span></button>`;
-    }).join("")}</div></section>`;
+  const seen = new Map(); // each physical card once (tag-team cards are in two sections)
+  infos.forEach(x => x.owned.forEach(c => { [[idKey(x.w, c), c], ...extraCards(x.w, c).map(e => [xKey(x.w, e), e])].forEach(([k, cc]) => { if (!seen.has(k)) seen.set(k, cardValue(x.w, cc)); }); }));
+  const total = [...seen.values()].reduce((t, v) => t + v, 0);
+  const best = x => x.owned.filter(c => cardImages(c, cardLang(x.w, c))).sort((a, b) => cardValue(x.w, b) - cardValue(x.w, a));
+  // one card per favorite (her most valuable), topped up with the most valuable other trainer cards
+  const picks = [], used = new Set();
+  WAIFU_FAVS.forEach(n => { const x = infos.find(i => spellKey(i.w.name) === spellKey(n)), c = x && best(x).find(c => !used.has(c.id));
+    if (c){ picks.push({ w: x.w, c }); used.add(c.id); } });
+  infos.flatMap(x => best(x).map(c => ({ w: x.w, c }))).sort((a, b) => cardValue(b.w, b.c) - cardValue(a.w, a.c))
+    .forEach(p => { if (picks.length < 4 && !used.has(p.c.id)){ picks.push(p); used.add(p.c.id); } });
+  const k = picks.length, mid = (k - 1) / 2;
+  const fan = picks.map((p, i) => { const d = i - mid;
+    return `<span style="--x:${d * 64}px;--r:${d * 8}deg;--y:${Math.abs(d) * 6}px;z-index:${10 - Math.round(Math.abs(d) * 2)}" title="${esc(p.c.name)}">${homePic(p.w, p.c)}</span>`; }).join("");
+  const favs = picks.map(p => p.w.name).filter((n, i, a) => a.indexOf(n) === i);
+  return `<section><div class="hsec"><h3>Waifu</h3><p>${V ? "PYB’s" : "Your"} trainer cards</p></div>
+    <button class="tile wfan-tile" data-go="waifu">
+      <div class="wfan">${fan}</div>
+      <span class="tile-name">${esc(favs.join(" · "))}</span>
+      <span class="tile-sub"><span><b>${seen.size}</b> card${seen.size === 1 ? "" : "s"} · <b>${infos.length}</b> character${infos.length === 1 ? "" : "s"}</span><span><b>${money(total, "USD")}</b></span></span>
+    </button></section>`;
 }
 
 // ----- Homepage -----
