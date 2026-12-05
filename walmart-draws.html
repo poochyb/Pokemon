@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walmart Pokémon Draws vs MSRP</title>
+<style>
+:root{--desk:#DCE3EC;--page:#F7F9FC;--ink:#1C2433;--muted:#5B6577;--line:#C6CFDB;--cover:#2B3A55;--cover-ink:#F2F5FA;--accent:#1F7A8C;--gold:#D99A1E;--danger:#B2412F;--warn:#9A6A00}
+@media (prefers-color-scheme:dark){:root{--desk:#141A24;--page:#1D2532;--ink:#E6EBF2;--muted:#9AA6B8;--line:#344055;--cover:#0F1622;--cover-ink:#E6EBF2;--accent:#4FB3C6;--gold:#F0B743;--danger:#E07A66;--warn:#E0B04A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--cover);color:var(--cover-ink);padding:1.2rem 1rem 1rem}
+header .in,main{max-width:980px;margin:0 auto}
+h1{margin:0;font-size:1.45rem}
+header p{margin:.3rem 0 0;opacity:.8;font-size:.9rem}
+header a{color:var(--gold)}
+main{padding:1rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.7rem;margin-bottom:1rem}
+.tile{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:.7rem .85rem}
+.tile b{display:block;font-size:1.45rem}
+.tile span{color:var(--muted);font-size:.82rem}
+.bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:0 0 .8rem}
+.bar select,.bar input,.bar button,form input,form button{font:inherit;padding:.35rem .55rem;border:1px solid var(--line);border-radius:7px;background:var(--page);color:var(--ink)}
+button{cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.draw{background:var(--page);border:1px solid var(--line);border-radius:10px;margin-bottom:.9rem;overflow:hidden}
+.draw h2{margin:0;padding:.6rem .85rem;font-size:1rem;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.draw h2 small{color:var(--muted);font-weight:400}
+.row{display:grid;grid-template-columns:1fr 5.5rem 5.5rem 11rem;gap:.6rem;align-items:center;padding:.5rem .85rem;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row.head{font-size:.78rem;color:var(--muted);padding-top:.35rem;padding-bottom:.35rem}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.name small{display:block;color:var(--muted);font-size:.78rem}
+.name small a{color:var(--muted)}
+.diff{display:flex;align-items:center;gap:.45rem;justify-content:flex-end;font-variant-numeric:tabular-nums;font-size:.9rem}
+.meter{flex:1;max-width:5rem;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px}
+.over{color:var(--danger)} .over .meter i{background:var(--danger)}
+.under{color:var(--accent)} .under .meter i{background:var(--accent)}
+.na{color:var(--muted);font-size:.85rem;justify-content:flex-end;display:flex}
+.mine{font-size:.7rem;background:var(--gold);color:#1C2433;border-radius:4px;padding:0 .3rem;margin-left:.3rem}
+.del{border:0;background:none;color:var(--muted);font-size:.8rem;padding:0 .2rem}
+details{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:.6rem .85rem;margin-bottom:1rem}
+summary{cursor:pointer;font-weight:600}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;margin-top:.6rem}
+.note{color:var(--muted);font-size:.85rem}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+td,th{text-align:left;padding:.3rem .4rem;border-bottom:1px solid var(--line)}
+@media (max-width:640px){
+ .row{grid-template-columns:1fr 4.6rem 4.6rem;row-gap:.2rem}
+ .row .diff,.row .na{grid-column:1/-1;justify-content:flex-start}
+ .row.head div:last-child{display:none}
+ .meter{max-width:none}
+}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Walmart Pokémon TCG draws vs MSRP</h1>
+  <p>What Walmart charged in its online <a href="https://www.walmart.com/shop/collectibles/draw" target="_blank" rel="noopener">Collectibles Drawing</a> compared with each product's MSRP (the official suggested price).</p>
+</div></header>
+<main>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="bar">
+    <select id="type" aria-label="Product type"></select>
+    <label class="note"><input type="checkbox" id="onlyMsrp"> Only items with a known MSRP</label>
+  </div>
+
+  <details id="addBox">
+    <summary>＋ Add a draw item</summary>
+    <p class="note">For the next draw: copy the item and price from Walmart's draw page. It's saved in this browser only.</p>
+    <form id="addForm">
+      <input name="date" type="date" required aria-label="Draw date">
+      <input name="name" placeholder="Product name" required style="grid-column:span 2">
+      <input name="price" type="number" step="0.01" min="0" placeholder="Walmart price $" required>
+      <input name="msrp" type="number" step="0.01" min="0" placeholder="MSRP $ (if known)">
+      <button class="main">Add</button>
+    </form>
+  </details>
+
+  <div id="draws"></div>
+
+  <details>
+    <summary>Usual MSRPs (for filling in new items)</summary>
+    <table id="msrpTable"></table>
+  </details>
+
+  <p class="note">History pieced together on Dec 5, 2026 from fan trackers and news posts (linked under each item), not from Walmart, which doesn't keep a public list of past draws. Sources sometimes disagree. Where they do, the note says so. Walmart's own draw page was empty on that day.</p>
+</main>
+
+<script>
+// Each item: draw date, name, Walmart draw price, MSRP (null = not reported), type, source, note.
+const SRC = {
+  desk: ["WalmartDesk", "https://walmartdesk.com/walmart-drawing/"],
+  trk: ["TrackaLacker", "https://www.trackalacker.com/articles/news/walmart-draw-system-guide"],
+  comic: ["ComicBook", "https://comicbook.com/crate/pokemon-tcg-walmart-drawing/"],
+  brit: ["BritBrat on X", "https://x.com/BritBratTV7/status/2117825315015901557"],
+  hunt: ["PokeHunt on X", "https://x.com/pokehuntdotfun/status/2117707970867867696"],
+  kontora: ["Kontora Market", "https://kontoramarket.com/guides/walmart-pokemon-drawing"],
+  alerts18: ["Pokemon Alerts on X", "https://x.com/PokeTCGAlerts/status/2123161876741927221"],
+  restock: ["PokeRestockHQ on X", "https://x.com/PokeRestockHQ/status/2127267805741342958"],
+  drop: ["Dropnotify", "https://dropnotify.app/drawings"],
+  cardwire: ["CardWire", "https://cardwire.com/wire/2026-11-29-walmart-s-80-unova-box-clears-about-51-after-fees-on-cyber-monday"],
+  alertsAll: ["Pokemon Alerts on X", "https://x.com/PokeTCGAlerts/status/2127900042262663379"],
+};
+const ETB = 49.99;
+const HISTORY = [
+  ["2026-08-31", "Prismatic Evolutions Elite Trainer Box", 69.99, ETB, "Elite Trainer Box", "desk", "Walmart's first draw. Some posts say $69.00."],
+  ["2026-10-28", "Ascended Heroes Elite Trainer Box", 89.99, ETB, "Elite Trainer Box", "trk"],
+  ["2026-10-28", "30th Celebration Knock Out Collection (4-count bundle)", 47.92, null, "Collection", "trk", "No MSRP reported. Walmart's regular listing: $46.99."],
+  ["2026-10-28", "Prismatic Evolutions Elite Trainer Box", 69.00, ETB, "Elite Trainer Box", "trk"],
+  ["2026-11-04", "30th Celebration Ultra-Premium Collection (Day or Night, 1 at random)", 224.97, 179.99, "Ultra-Premium Collection", "brit"],
+  ["2026-11-04", "30th Celebration Ditto Premium Collection", 49.97, 39.99, "Collection", "brit"],
+  ["2026-11-04", "Delta Reign Elite Trainer Box", 60.00, ETB, "Elite Trainer Box", "hunt"],
+  ["2026-11-04", "Delta Reign Booster Bundle", 34.97, 26.94, "Booster Bundle", "kontora", "One source gives the MSRP as $26.99."],
+  ["2026-11-04", "Delta Reign 3-Pack Blister", 15.97, 13.99, "Blister", "kontora"],
+  ["2026-11-12", "30th Celebration Ultra-Premium Collection (Day or Night)", 224.97, 179.99, "Ultra-Premium Collection", "desk", "Part of a 14-item draw: 4 Pokémon, 9 NeeDoh, 1 Topps Bowman."],
+  ["2026-11-12", "30th Celebration Knock Out Collection (4-count bundle)", 47.92, null, "Collection", "desk", "No MSRP reported."],
+  ["2026-11-18", "Ascended Heroes Mega Tin", 29.86, 21.99, "Tin", "alerts18"],
+  ["2026-11-18", "Perfect Order Elite Trainer Box", 69.00, ETB, "Elite Trainer Box", "alerts18"],
+  ["2026-11-18", "Booster Bundle (set not named in the post)", 34.88, 26.94, "Booster Bundle", "alerts18"],
+  ["2026-11-25", "Ascended Heroes Elite Trainer Box", 84.99, ETB, "Elite Trainer Box", "comic"],
+  ["2026-11-25", "30th Celebration Elite Trainer Box", 79.99, ETB, "Elite Trainer Box", "comic"],
+  ["2026-11-25", "30th Celebration Booster Bundle", 44.99, null, "Booster Bundle", "trk", "No MSRP reported for the 30th Celebration bundle."],
+  ["2026-11-30", "30th Celebration Ultra-Premium Collection (Day or Night)", 224.97, 179.99, "Ultra-Premium Collection", "restock", "Cyber Monday draw (opened Sunday night)."],
+  ["2026-11-30", "Unova Heavy Hitters Premium Collection", 79.97, 59.99, "Collection", "drop", "Cyber Monday. CardWire reported $80. Sources disagree on the MSRP ($59.99 is the usual figure)."],
+  ["", "Mega Forces ex Tin", 24.97, null, "Tin", "drop", "Draw date not stated."],
+  ["", "Destined Rivals 12-count blister bundle", 105.00, null, "Blister", "drop", "Draw date not stated."],
+].map(([date, name, price, msrp, type, src, note]) => ({ date, name, price, msrp, type, src, note }));
+
+const MSRP_GUIDE = [
+  ["Elite Trainer Box (standard)", "$49.99"], ["Booster Bundle (6 packs)", "$26.94"], ["3-Pack Blister", "$13.99"],
+  ["Mega Tin", "$21.99"], ["Premium Collection (e.g. Ditto)", "$39.99"], ["Unova Heavy Hitters Premium Collection", "$59.99"],
+  ["Ultra-Premium Collection (30th Celebration)", "$179.99"],
+];
+
+const KEY = "walmartDraws.v1";
+const loadMine = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+let mine = loadMine();
+const all = () => [...HISTORY, ...mine.map((m, i) => ({ ...m, mineIdx: i, type: guessType(m.name) }))];
+
+function guessType(n) {
+  return /elite trainer|etb/i.test(n) ? "Elite Trainer Box" : /booster bundle/i.test(n) ? "Booster Bundle"
+    : /ultra.?premium|upc/i.test(n) ? "Ultra-Premium Collection" : /tin/i.test(n) ? "Tin"
+    : /blister/i.test(n) ? "Blister" : "Collection";
+}
+const money = v => "$" + v.toFixed(2);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtDate = d => d ? new Date(d + "T12:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Date not known";
+
+const $ = id => document.getElementById(id);
+function render() {
+  const type = $("type").value, onlyMsrp = $("onlyMsrp").checked;
+  const items = all().filter(i => (!type || i.type === type) && (!onlyMsrp || i.msrp));
+  const known = items.filter(i => i.msrp);
+  const over = known.map(i => (i.price - i.msrp) / i.msrp);
+  const avg = over.length ? over.reduce((a, b) => a + b, 0) / over.length : 0;
+  const worst = known.slice().sort((a, b) => (b.price - b.msrp) / b.msrp - (a.price - a.msrp) / a.msrp)[0];
+  const atOrBelow = known.filter(i => i.price <= i.msrp + 0.005).length;
+  const dates = new Set(items.map(i => i.date).filter(Boolean));
+  $("tiles").innerHTML = `
+    <div class="tile"><b>${dates.size}</b><span>draws, ${items.length} items</span></div>
+    <div class="tile"><b class="${avg > 0 ? "over" : "under"}">${known.length ? (avg >= 0 ? "+" : "") + Math.round(avg * 100) + "%" : "–"}</b><span>average over MSRP (${known.length} items with a known MSRP)</span></div>
+    <div class="tile"><b>${known.length ? money(known.reduce((s, i) => s + i.price - i.msrp, 0) / known.length) : "–"}</b><span>average extra per item</span></div>
+    <div class="tile"><b>${atOrBelow} of ${known.length}</b><span>at or below MSRP</span></div>
+    ${worst ? `<div class="tile"><b class="over">+${Math.round((worst.price - worst.msrp) / worst.msrp * 100)}%</b><span>biggest markup: ${esc(worst.name)}</span></div>` : ""}`;
+
+  const groups = new Map();
+  for (const i of items.slice().sort((a, b) => (b.date || "0").localeCompare(a.date || "0"))) {
+    if (!groups.has(i.date)) groups.set(i.date, []);
+    groups.get(i.date).push(i);
+  }
+  const maxPct = Math.max(0.5, ...over.map(Math.abs));
+  $("draws").innerHTML = [...groups].map(([date, list]) => {
+    const k = list.filter(i => i.msrp);
+    const tot = k.length ? k.reduce((s, i) => s + i.price, 0) - k.reduce((s, i) => s + i.msrp, 0) : null;
+    return `<section class="draw"><h2>${fmtDate(date)}<small>${list.length} item${list.length > 1 ? "s" : ""}${tot != null ? ` · ${money(Math.abs(tot))} ${tot >= 0 ? "over" : "under"} MSRP in all` : ""}</small></h2>
+      <div class="row head"><div>Product</div><div class="num">Walmart</div><div class="num">MSRP</div><div class="num">Difference</div></div>
+      ${list.map(row).join("")}</section>`;
+  }).join("") || `<p class="note">Nothing matches.</p>`;
+
+  function row(i) {
+    const s = SRC[i.src];
+    const src = s ? `<a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>` : "";
+    const meta = [src, i.note && esc(i.note)].filter(Boolean).join(" · ");
+    let diff = `<div class="na">MSRP not reported</div>`;
+    if (i.msrp) {
+      const d = i.price - i.msrp, p = d / i.msrp, cls = d > 0.005 ? "over" : "under";
+      diff = `<div class="diff ${cls}"><span class="meter"><i style="width:${Math.min(100, Math.abs(p) / maxPct * 100)}%"></i></span>${d >= 0 ? "+" : "−"}${money(Math.abs(d))} (${d >= 0 ? "+" : "−"}${Math.round(Math.abs(p) * 100)}%)</div>`;
+    }
+    const mineTag = i.mineIdx != null ? `<span class="mine">added by you</span><button class="del" data-del="${i.mineIdx}" title="Remove">✕</button>` : "";
+    return `<div class="row"><div class="name">${esc(i.name)}${mineTag}${meta ? `<small>${meta}</small>` : ""}</div>
+      <div class="num">${money(i.price)}</div><div class="num">${i.msrp ? money(i.msrp) : "–"}</div>${diff}</div>`;
+  }
+}
+
+const types = [...new Set(all().map(i => i.type))].sort();
+$("type").innerHTML = `<option value="">All product types</option>` + types.map(t => `<option>${t}</option>`).join("");
+$("msrpTable").innerHTML = MSRP_GUIDE.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+$("type").onchange = $("onlyMsrp").onchange = render;
+$("addForm").onsubmit = e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  mine.push({ date: f.get("date"), name: f.get("name").trim(), price: +f.get("price"), msrp: f.get("msrp") ? +f.get("msrp") : null, src: "", note: "" });
+  localStorage.setItem(KEY, JSON.stringify(mine));
+  e.target.reset(); render();
+};
+$("draws").onclick = e => {
+  const b = e.target.closest("[data-del]");
+  if (!b) return;
+  mine.splice(+b.dataset.del, 1);
+  localStorage.setItem(KEY, JSON.stringify(mine)); render();
+};
+render();
+</script>
+</body>
+</html>
