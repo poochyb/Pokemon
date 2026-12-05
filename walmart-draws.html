@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Walmart Pokémon Draws vs MSRP</title>
 <style>
-:root{--chart:#B57F12;--desk:#DCE3EC;--page:#F7F9FC;--ink:#1C2433;--muted:#5B6577;--line:#C6CFDB;--cover:#2B3A55;--cover-ink:#F2F5FA;--accent:#1F7A8C;--gold:#D99A1E;--danger:#B2412F;--warn:#9A6A00}
-@media (prefers-color-scheme:dark){:root{--desk:#141A24;--page:#1D2532;--ink:#E6EBF2;--muted:#9AA6B8;--line:#344055;--cover:#0F1622;--cover-ink:#E6EBF2;--accent:#4FB3C6;--gold:#F0B743;--danger:#E07A66;--warn:#E0B04A;--chart:#BC8722}}
+:root{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s0:#7d8796;--chart:#B57F12;--desk:#DCE3EC;--page:#F7F9FC;--ink:#1C2433;--muted:#5B6577;--line:#C6CFDB;--cover:#2B3A55;--cover-ink:#F2F5FA;--accent:#1F7A8C;--gold:#D99A1E;--danger:#B2412F;--warn:#9A6A00}
+@media (prefers-color-scheme:dark){:root{--desk:#141A24;--page:#1D2532;--ink:#E6EBF2;--muted:#9AA6B8;--line:#344055;--cover:#0F1622;--cover-ink:#E6EBF2;--accent:#4FB3C6;--gold:#F0B743;--danger:#E07A66;--warn:#E0B04A;--chart:#BC8722;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s0:#8b96a8}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{background:var(--cover);color:var(--cover-ink);padding:1.2rem 1rem 1rem}
@@ -50,16 +50,23 @@ td,th{text-align:left;padding:.3rem .4rem;border-bottom:1px solid var(--line)}
 .trend h2{margin:0 0 .3rem;font-size:1.05rem}
 .trend ul{margin:.3rem 0 .8rem;padding-left:1.2rem}
 .trend li{margin:.25rem 0}
-.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.8rem}
-.panel h3{margin:0;font-size:.9rem}
-.panel p{margin:0 0 .2rem;color:var(--muted);font-size:.78rem}
-.panel svg{display:block;width:100%;overflow:visible}
-.panel .grid{stroke:var(--line);stroke-width:1}
-.panel .axis{fill:var(--muted);font-size:11px}
-.panel .link{stroke:var(--chart);stroke-width:2;fill:none;opacity:.55}
-.panel .dot{fill:var(--chart);stroke:var(--page);stroke-width:2}
-.panel .hit{fill:transparent;cursor:pointer}
-.panel .dot.on{r:6}
+.chart-wrap{margin-top:.4rem}
+.legend{display:flex;flex-wrap:wrap;gap:.35rem .5rem;margin:.2rem 0 .4rem}
+.legend button{display:flex;align-items:center;gap:.35rem;font:inherit;font-size:.85rem;padding:.25rem .55rem;border:1px solid var(--line);border-radius:999px;background:var(--page);color:var(--ink)}
+.legend button[aria-pressed="true"]{border-color:var(--ink);font-weight:600}
+.legend button.dim{opacity:.45}
+.legend svg{width:14px;height:14px;flex:none;overflow:visible}
+#bigChart{position:relative}
+#bigChart svg{display:block;width:100%;overflow:visible}
+#bigChart .grid{stroke:var(--line);stroke-width:1}
+#bigChart .zero{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4}
+#bigChart .axis{fill:var(--muted);font-size:11px}
+#bigChart .lbl{fill:var(--ink);font-size:12px}
+#bigChart .link{fill:none;stroke-width:2;opacity:.75}
+#bigChart .mk{stroke:var(--page);stroke-width:2}
+#bigChart .mk.on{stroke:var(--ink)}
+#bigChart .hit{fill:transparent;cursor:pointer}
+#bigChart .faded{opacity:.12}
 #tip{position:fixed;pointer-events:none;background:var(--cover);color:var(--cover-ink);font-size:.8rem;padding:.4rem .55rem;border-radius:7px;max-width:240px;display:none;z-index:9;box-shadow:0 3px 10px #0004}
 @media (max-width:640px){
  .row{grid-template-columns:1fr 4.6rem 4.6rem;row-gap:.2rem}
@@ -90,8 +97,11 @@ td,th{text-align:left;padding:.3rem .4rem;border-bottom:1px solid var(--line)}
       <li><b>30th Celebration Knock Out Collection</b> (MSRP not known): $47.92 both times, so no change.</li>
       <li><b>Too few to tell:</b> Premium Collections (Ditto +25%, Unova Heavy Hitters +33%, two different products), one tin (+36%), one blister (+14%).</li>
     </ul>
-    <div class="panels" id="panels"></div>
-    <p class="note">Each dot is one item in one draw. A line joins the same product across draws. Hover over or tap a dot for details. The charts include items you add.</p>
+    <div class="chart-wrap">
+      <div class="legend" id="legend"></div>
+      <div id="bigChart"></div>
+    </div>
+    <p class="note">How far above MSRP each item was, draw by draw. Each mark is one item in one draw, and a line joins the same product across draws. Draw dates are evenly spaced (only draws with known prices are shown). Click a name in the key to highlight that type. Hover over or tap a mark for details. Items you add are included.</p>
   </section>
 
   <div class="bar">
@@ -245,51 +255,92 @@ $("draws").onclick = e => {
   mine.splice(+b.dataset.del, 1);
   localStorage.setItem(KEY, JSON.stringify(mine)); render();
 };
-// ---- "Has the markup changed?" small charts: % over MSRP by draw date, one chart per product type ----
+// ---- "Has the markup changed?": one chart, % over MSRP by draw, colored by product type ----
+// 3 colors + gray "Other" (more hues can't stay colorblind-safe on one chart); shapes are a second cue.
+const GROUPS = [
+  { type: "Elite Trainer Box", label: "Elite Trainer Boxes", short: "ETBs", color: "var(--s1)", shape: "circle" },
+  { type: "Ultra-Premium Collection", label: "Ultra-Premium Collections (UPC)", short: "UPCs", color: "var(--s2)", shape: "square" },
+  { type: "Booster Bundle", label: "Booster Bundles", color: "var(--s3)", shape: "triangle" },
+  { type: null, label: "Other (premium collections, tins, blisters)", short: "Other", color: "var(--s0)", shape: "diamond" },
+];
+const groupOf = t => GROUPS.findIndex(g => g.type === t) >= 0 ? GROUPS.findIndex(g => g.type === t) : 3;
 const base = n => n.replace(/\s*\(.*\)\s*$/, "").trim();
-function renderTrend() {
-  const box = $("panels");
-  const pts = all().filter(i => i.msrp && i.date).map(i => ({ ...i, t: +new Date(i.date + "T12:00"), pct: (i.price - i.msrp) / i.msrp }));
-  const byType = new Map();
-  for (const p of pts) { if (!byType.has(p.type)) byType.set(p.type, []); byType.get(p.type).push(p); }
-  const types = [...byType].filter(([, l]) => l.length >= 2).sort((a, b) => b[1].length - a[1].length);
-  const t0 = Math.min(...pts.map(p => p.t)), t1 = Math.max(...pts.map(p => p.t));
-  const start = new Date(new Date(t0).getFullYear(), new Date(t0).getMonth(), 1).getTime();
-  const end = new Date(new Date(t1).getFullYear(), new Date(t1).getMonth() + 1, 1).getTime();
-  const yMax = Math.max(1, Math.ceil(Math.max(...pts.map(p => p.pct)) * 4) / 4);
-  box.innerHTML = types.map(([t, l]) => {
-    const ps = l.map(p => p.pct).sort((a, b) => a - b), med = ps[Math.floor((ps.length - 1) / 2)];
-    return `<div class="panel" data-type="${esc(t)}"><h3>${esc(t)}</h3><p>${l.length} items · from +${Math.round(ps[0] * 100)}% to +${Math.round(ps.at(-1) * 100)}%</p><svg></svg></div>`;
-  }).join("");
-  box.querySelectorAll(".panel").forEach(panel => {
-    const l = byType.get(panel.dataset.type).sort((a, b) => a.t - b.t);
-    const svg = panel.querySelector("svg"), W = svg.clientWidth || 300, H = 150, L = 34, R = 8, T = 8, B = 20;
-    const x = t => L + (t - start) / (end - start) * (W - L - R), y = v => T + (1 - v / yMax) * (H - T - B);
-    let g = "";
-    for (let v = 0; v <= yMax + 1e-9; v += 0.25) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 5}" y="${y(v) + 4}" text-anchor="end">+${Math.round(v * 100)}%</text>`;
-    for (let d = new Date(start); d.getTime() < end; d.setMonth(d.getMonth() + 1)) g += `<text class="axis" x="${x(d.getTime())}" y="${H - 4}">${d.toLocaleDateString("en-US", { month: "short" })}</text>`;
-    const same = new Map();
-    for (const p of l) { const k = base(p.name); if (!same.has(k)) same.set(k, []); same.get(k).push(p); }
-    for (const s of same.values()) if (s.length > 1) g += `<polyline class="link" points="${s.map(p => x(p.t) + "," + y(p.pct)).join(" ")}"/>`;
-    l.forEach((p, i) => { g += `<circle class="dot" r="4.5" cx="${x(p.t)}" cy="${y(p.pct)}"/><circle class="hit" r="13" cx="${x(p.t)}" cy="${y(p.pct)}" data-i="${i}"/>`; });
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
-    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `${panel.dataset.type}: ` + l.map(p => `${base(p.name)} ${p.date} +${Math.round(p.pct * 100)}%`).join("; "));
-    svg.innerHTML = g;
-    svg._pts = l;
-  });
+function shape(kind, x, y, r = 5.5) {
+  if (kind === "circle") return `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+  if (kind === "square") return `<rect x="${x - r * .9}" y="${y - r * .9}" width="${r * 1.8}" height="${r * 1.8}" rx="1.5"/>`;
+  if (kind === "triangle") return `<path d="M${x} ${y - r * 1.15}L${x + r * 1.1} ${y + r * .8}L${x - r * 1.1} ${y + r * .8}Z" stroke-linejoin="round"/>`;
+  return `<path d="M${x} ${y - r * 1.2}L${x + r * 1.1} ${y}L${x} ${y + r * 1.2}L${x - r * 1.1} ${y}Z" stroke-linejoin="round"/>`;
 }
+let focus = null; // index into GROUPS, or null for all
+function renderTrend() {
+  const pts = all().filter(i => i.msrp && i.date).map(i => ({ ...i, g: groupOf(i.type), pct: (i.price - i.msrp) / i.msrp }));
+  $("legend").innerHTML = GROUPS.map((g, gi) => {
+    const n = pts.filter(p => p.g === gi).length;
+    return n ? `<button data-g="${gi}" aria-pressed="${focus === gi}" class="${focus != null && focus !== gi ? "dim" : ""}"><svg viewBox="-7 -7 14 14"><g fill="${g.color}">${shape(g.shape, 0, 0, 5)}</g></svg>${g.label} (${n})</button>` : "";
+  }).join("");
+  const box = $("bigChart"), W = box.clientWidth || 800, small = W < 600;
+  const H = small ? 340 : 440, L = 46, R = small ? 10 : 165, T = 22, B = 36;
+  const draws = [...new Set(pts.map(p => p.date))].sort();
+  const slot = (W - L - R) / Math.max(1, draws.length);
+  const yMax = Math.max(1, Math.ceil(Math.max(0, ...pts.map(p => p.pct)) * 4) / 4);
+  const yMin = Math.min(0, Math.floor(Math.min(0, ...pts.map(p => p.pct)) * 4) / 4);
+  const jit = Math.min(9, slot / 9);
+  const x = p => L + slot * (draws.indexOf(p.date) + .5) + (p.g - 1.5) * jit;
+  const y = v => T + (yMax - v) / (yMax - yMin) * (H - T - B);
+  const fade = gi => focus != null && focus !== gi ? ' class="faded"' : "";
+  let g = `<text class="axis" x="${L - 40}" y="${T - 10}">% above MSRP</text>`;
+  for (let v = yMin; v <= yMax + 1e-9; v += 0.25) {
+    g += `<line class="${Math.abs(v) < 1e-9 ? "zero" : "grid"}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`;
+    g += `<text class="axis" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${Math.abs(v) < 1e-9 ? "MSRP" : (v > 0 ? "+" : "") + Math.round(v * 100) + "%"}</text>`;
+  }
+  draws.forEach((d, i) => {
+    const dt = new Date(d + "T12:00"), cx = L + slot * (i + .5);
+    g += `<text class="axis" x="${cx}" y="${H - B + 16}" text-anchor="middle">${dt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</text>`;
+  });
+  // Lines joining the same product across draws.
+  const prods = new Map();
+  for (const p of pts) { const k = p.g + "|" + base(p.name); if (!prods.has(k)) prods.set(k, []); prods.get(k).push(p); }
+  for (const l of prods.values()) if (l.length > 1) {
+    l.sort((a, b) => a.date.localeCompare(b.date));
+    g += `<g${fade(l[0].g)}><polyline class="link" stroke="${GROUPS[l[0].g].color}" points="${l.map(p => x(p) + "," + y(p.pct)).join(" ")}"/></g>`;
+  }
+  // Marks (focused group drawn last so it sits on top), each with a bigger invisible hover target.
+  const order = pts.map((p, i) => i).sort((a, b) => (pts[a].g === focus) - (pts[b].g === focus));
+  for (const i of order) {
+    const p = pts[i], G = GROUPS[p.g];
+    g += `<g${fade(p.g)}><g class="mk" fill="${G.color}" data-m="${i}">${shape(G.shape, x(p), y(p.pct))}</g><circle class="hit" cx="${x(p)}" cy="${y(p.pct)}" r="14" data-i="${i}"/></g>`;
+  }
+  // Direct labels at the right, next to each group's latest draw (wide screens only; the key covers phones).
+  if (!small) {
+    const labs = GROUPS.map((G, gi) => {
+      const mine = pts.filter(p => p.g === gi); if (!mine.length) return null;
+      const last = mine.reduce((a, b) => a.date > b.date ? a : b).date;
+      const at = mine.filter(p => p.date === last);
+      return { gi, y: y(at.reduce((s, p) => s + p.pct, 0) / at.length), text: G.short || G.label };
+    }).filter(Boolean).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < labs.length; i++) labs[i].y = Math.max(labs[i].y, labs[i - 1].y + 17);
+    for (const l of labs) g += `<g${fade(l.gi)}><g fill="${GROUPS[l.gi].color}" class="mk">${shape(GROUPS[l.gi].shape, W - R + 16, l.y, 4.5)}</g><text class="lbl" x="${W - R + 26}" y="${l.y + 4}">${esc(l.text)}</text></g>`;
+  }
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Percent above MSRP for each item in each Walmart draw. The list of draws below has every number."></svg>`;
+  box.firstChild.innerHTML = g;
+  box._pts = pts;
+}
+$("legend").onclick = e => {
+  const b = e.target.closest("[data-g]"); if (!b) return;
+  focus = focus === +b.dataset.g ? null : +b.dataset.g; renderTrend();
+};
 const tip = $("tip");
-$("panels").addEventListener("pointerover", e => {
+$("bigChart").addEventListener("pointerover", e => {
   const c = e.target.closest(".hit"); if (!c) return;
-  const p = c.closest("svg")._pts[+c.dataset.i];
+  const p = $("bigChart")._pts[+c.dataset.i];
   c.previousElementSibling.classList.add("on");
-  tip.innerHTML = `<b>${esc(p.name)}</b><br>${fmtDate(p.date)}<br>${money(p.price)} vs MSRP ${money(p.msrp)} · <b>+${Math.round(p.pct * 100)}%</b>`;
+  tip.innerHTML = `<b>${esc(p.name)}</b><br>${fmtDate(p.date)}<br>${money(p.price)} vs MSRP ${money(p.msrp)} · <b>${p.pct >= 0 ? "+" : "−"}${Math.round(Math.abs(p.pct) * 100)}%</b>`;
   const r = c.getBoundingClientRect();
   tip.style.display = "block";
   tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2)) + "px";
   tip.style.top = (r.top - tip.offsetHeight - 6 < 0 ? r.bottom + 6 : r.top - tip.offsetHeight - 6) + "px";
 });
-$("panels").addEventListener("pointerout", e => { const c = e.target.closest(".hit"); if (c) { tip.style.display = "none"; c.previousElementSibling.classList.remove("on"); } });
+$("bigChart").addEventListener("pointerout", e => { const c = e.target.closest(".hit"); if (c) { tip.style.display = "none"; c.previousElementSibling.classList.remove("on"); } });
 addEventListener("scroll", () => tip.style.display = "none", { passive: true });
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderTrend, 150); });
 const render0 = render; render = () => { render0(); renderTrend(); };
