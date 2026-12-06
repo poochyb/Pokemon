@@ -535,6 +535,45 @@ dialog.dexdlg h3{margin:0}
   main{padding-left:calc(var(--gutter) + 1.75rem)}
   .grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 }
+/* Battle Decks */
+.doctor{border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;margin:0 0 1.5rem;background:color-mix(in srgb,var(--gold) 6%,var(--page))}
+.dd-head{display:flex;gap:.9rem;align-items:center}
+.dd-head h3{font:800 1.25rem/1.1 var(--display);margin:0}
+.dd-head p{margin:.15rem 0 0;color:var(--muted);font-size:.9rem}
+.dd-grade{flex:none;width:3.2rem;height:3.2rem;border-radius:12px;display:grid;place-items:center;font:800 1.9rem/1 var(--display);color:#fff;background:var(--muted)}
+.dd-grade.g-A{background:#2E8B57}.dd-grade.g-B{background:#5E9E2F}.dd-grade.g-C{background:#C98A10}.dd-grade.g-D{background:#D06A1E}.dd-grade.g-F{background:var(--danger)}
+.dd-meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.4rem 1.5rem;margin:.9rem 0 .4rem}
+.dd-meter{display:grid;grid-template-columns:4.6rem 1fr 1.8rem 3rem;align-items:center;gap:.5rem;font-size:.85rem}
+.dd-meter strong{text-align:right;font-family:var(--display)}
+.dd-meter small{color:var(--muted)}
+.dd-track{position:relative;height:8px;border-radius:99px;background:var(--line)}
+.dd-ok{position:absolute;top:0;bottom:0;background:color-mix(in srgb,#2E8B57 45%,transparent);border-radius:99px}
+.dd-track b{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--ink);border:2px solid var(--page)}
+.dd-odds{font-size:.9rem;margin:.3rem 0 .6rem}
+.dd-list{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
+.dd-list li{display:flex;gap:.6rem;align-items:flex-start}
+.dd-list i{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85rem;color:#fff}
+.dd-list b{display:block}
+.dd-list span{display:block;color:var(--muted);font-size:.88rem}
+.dd-bad i{background:var(--danger)} .dd-warn i{background:#C98A10} .dd-good i{background:#2E8B57} .dd-tip i{background:none;font-size:1.05rem}
+.deck-h{font:800 1.15rem var(--display);margin:1.2rem 0 .6rem}
+.deck-h small{color:var(--muted);font-weight:700}
+.deck-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:1rem .8rem}
+.deck-face{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.deck-card .sleeve{outline:0}
+.deck-card .sleeve img{opacity:1}
+.deck-card.unk .sleeve{outline:2px dashed var(--danger)}
+.deck-q{position:absolute;top:.35rem;left:.35rem;padding:.1rem .45rem;border-radius:7px;background:var(--ink);color:var(--page);font:800 .95rem/1.3 var(--display)}
+.deck-btns{display:flex!important;gap:.3rem;margin-top:.3rem}
+.deck-btns button{flex:1;padding:.15rem 0;border:1px solid var(--line);border-radius:7px;background:var(--page);cursor:pointer}
+.deck-btns button:hover{background:var(--line)}
+.deck-energy{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;outline:0!important;color:#fff;font-size:2.4rem}
+.deck-energy b{font:800 .9rem var(--display)}
+.deck-energy.t-G{background:#3F8A3A}.deck-energy.t-R{background:#D2482B}.deck-energy.t-W{background:#2F7FC1}.deck-energy.t-L{background:#E0B21C;color:#1C2433}
+.deck-energy.t-P{background:#8A4FB0}.deck-energy.t-F{background:#A55A2A}.deck-energy.t-D{background:#2E3440}.deck-energy.t-M{background:#7C8794}.deck-energy.t-Y{background:#D0679B}
+.deck-eg{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:10px;padding:.7rem .9rem;font-size:.9rem}
+.deckpaste textarea{width:100%;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:.6rem;border-radius:10px;border:1px solid var(--line);background:var(--page);color:var(--ink)}
+.deckpaste-btns{display:flex;gap:.5rem;margin-top:.7rem}
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
 </style>
 </head>
@@ -655,6 +694,11 @@ dialog.dexdlg h3{margin:0}
 </dialog>
 <dialog id="dexDlg" class="share dexdlg" aria-label="Pocket details"><div id="dexDlgBody"></div></dialog>
 <dialog id="dexListDlg" class="share dexlist" aria-labelledby="dexListTitle"><h3 id="dexListTitle">Pokédex checklist</h3><div id="dexListBody"></div></dialog>
+<dialog id="deckPasteDlg" class="share deckpaste" aria-labelledby="deckPasteTitle"><h3 id="deckPasteTitle">Add cards to <span id="deckPasteName"></span></h3>
+  <p>One card per line: how many, the name, and (if you can) the number from the bottom of the card. A list copied from Pokémon TCG Live works too.</p>
+  <textarea id="deckText" rows="12" spellcheck="false" placeholder="4 Charmander 26/197&#10;2 Charizard ex OBF 125&#10;4 Rare Candy&#10;10 Fire Energy"></textarea>
+  <p class="hint" id="deckPasteMsg" role="status"></p>
+  <div class="deckpaste-btns"><button class="btn" id="deckPasteGo">Add to deck</button><button class="btn light-dark" onclick="this.closest('dialog').close()">Cancel</button></div></dialog>
 <dialog id="zoomDlg"><img id="zoomImg" alt=""><button class="btn" id="zoomClose">Close</button></dialog>
 
 <script>
@@ -730,7 +774,7 @@ const isMega = name => /^(M|Mega)\s/.test(name);
 const isEX = name => /[\s-]ex$/i.test(name);
 const pkey = p => "poke|" + p.lang + "|" + p.name;
 const mkey = m => "ms|" + m.groups.join(",");
-const lkey = a => a.kind in FIXED ? "cat:" + a.kind : a.kind === "poke" ? pkey(a) : a.kind === "ms" ? mkey(a) : a.kind === "waifu" ? wkey(a) : akey(a); // key for loaded card lists
+const lkey = a => a.cards && !a.kind ? "deck|" + a.name : a.kind in FIXED ? "cat:" + a.kind : a.kind === "poke" ? pkey(a) : a.kind === "ms" ? mkey(a) : a.kind === "waifu" ? wkey(a) : akey(a); // key for loaded card lists
 // Master Sets: one tab per set; every card in every printing TCGplayer sells (from sets/<groupId>.json,
 // written by the daily price job). Owned flags use keys like "tcgp:<productId>~Reverse Holofoil".
 if (!state.masterSets){ // first time: start with the 30th Celebration master set the owner asked for
@@ -758,7 +802,7 @@ function seedMasterSets(){
       if (state.activeMs === was) state.activeMs = mkey(m);
     } else if (!state.masterSets.some(m => m.groups.join() === groups.join())){ state.masterSets.push({ name, groups, lang: "tcgp", kind: "ms" }); added = true; }
   });
-  return added;
+  return seedDecks() || added;
 }
 const cloudIsOn = (() => { try { return !!JSON.parse(localStorage.getItem("artistBinder.cloud.v1"))?.gist; } catch(e){ return false; } })();
 if (!cloudIsOn) seedMasterSets();
@@ -846,6 +890,7 @@ function fillDatalist(lang){
 }
 function updateAddBox(){
   const poke = state.cat === "poke", fa = state.cat === "fa", ms = state.cat === "ms", wf = state.cat === "waifu";
+  if (state.cat === "deck"){ $("artistInput").placeholder = "Add a deck…"; $("artistInput").setAttribute("aria-label", "New deck’s name"); $("artistList").innerHTML = ""; return; }
   $("artistInput").placeholder = ms ? "Add a set…" : fa ? "Add a card…" : poke ? "Add a Pokémon…" : wf ? "Add a character…" : "Add an artist…";
   $("artistInput").setAttribute("aria-label", ms ? "Set name" : fa ? "Card name to search for" : poke ? "Pokémon name" : wf ? "Trainer’s name" : "Artist name");
   fillDatalist($("langInput").value);
@@ -1386,7 +1431,7 @@ function activeArtist(){ return state.artists.find(a => akey(a) === state.active
 // The list on screen: the chosen artist, or the EX category.
 function activePoke(){ return state.pokemon.find(p => pkey(p) === state.activePoke) || null; }
 function activeMs(){ return state.masterSets.find(m => mkey(m) === state.activeMs) || null; }
-function activeList(){ if (state.cat === "home" || state.cat === "dex" || state.cat === "waifu") return null; return fixedList(state.cat) || (state.cat === "poke" ? activePoke() : state.cat === "ms" ? activeMs() : activeArtist()); }
+function activeList(){ if (state.cat === "home" || state.cat === "dex" || state.cat === "waifu" || state.cat === "deck") return null; return fixedList(state.cat) || (state.cat === "poke" ? activePoke() : state.cat === "ms" ? activeMs() : activeArtist()); }
 function isShowing(a){ if (state.cat === "waifu") return a.kind === "waifu"; const cur = activeList(); return !!cur && lkey(cur) === lkey(a); }
 // Cards in a list; for EX, narrowed to the chosen sub-tab (All / EX / Mega EX).
 function cardsOf(a, sub = state.exSub){
@@ -1448,19 +1493,19 @@ function ownedEverywhere(){
   return [...seen.values()].map(({ _p, _ms, ...c }) => c);
 }
 // The add-able lists (artists or Pokémon) for the current category, and which one is open.
-const userLists = () => state.cat === "poke" ? state.pokemon : state.cat === "ms" ? state.masterSets : state.artists;
-const activeKeyOf = () => state.cat === "poke" ? state.activePoke : state.cat === "ms" ? state.activeMs : state.active;
-function setActiveKey(k){ if (state.cat === "waifu"){ waifuJump = k; return; } if (state.cat === "poke") state.activePoke = k; else if (state.cat === "ms") state.activeMs = k; else state.active = k; }
-function langLabel(l){ return l === "en" || l === "tcgp" ? "" : " (" + l.toUpperCase() + ")"; }
+const userLists = () => state.cat === "deck" ? (state.decks || []) : state.cat === "poke" ? state.pokemon : state.cat === "ms" ? state.masterSets : state.artists;
+const activeKeyOf = () => state.cat === "deck" ? state.activeDeck : state.cat === "poke" ? state.activePoke : state.cat === "ms" ? state.activeMs : state.active;
+function setActiveKey(k){ if (state.cat === "waifu"){ waifuJump = k; return; } if (state.cat === "deck"){ state.activeDeck = k; return; } if (state.cat === "poke") state.activePoke = k; else if (state.cat === "ms") state.activeMs = k; else state.active = k; }
+function langLabel(l){ return !l || l === "en" || l === "tcgp" ? "" : " (" + l.toUpperCase() + ")"; }
 function setName(a, c){ return c.setName || state.details[ckey(cardLang(a, c), c.id)]?.s || c.setId; }
 
 function renderCats(){
   if (state.cat === "ex") state.cat = "home"; // EX / Mega EX was removed; old share links and backups land on the homepage
-  $("cats").innerHTML = [["artists", "Artists"], ["poke", "Pokémon"], ["waifu", "Waifu"], ["fa", "Chase Cards"], ["ms", "Master Sets"], ["dex", "Pokédex"]].map(([v, label]) =>
+  $("cats").innerHTML = [["artists", "Artists"], ["poke", "Pokémon"], ["waifu", "Waifu"], ["fa", "Chase Cards"], ["ms", "Master Sets"], ["dex", "Pokédex"], ["deck", "Decks"]].filter(([v]) => v !== "deck" || !viewOnly || state.decks?.length).map(([v, label]) =>
     `<button data-cat="${v}" aria-pressed="${state.cat === v}">${label}</button>`).join("");
   document.body.classList.toggle("cat-fixed", state.cat === "ex" || state.cat === "top" || state.cat === "home" || state.cat === "dex"); // no add box there
   document.body.classList.toggle("cat-home", state.cat === "home");
-  document.body.classList.toggle("cat-ms", state.cat === "ms" || state.cat === "waifu"); // master sets, Waifu: no language menu (English names)
+  document.body.classList.toggle("cat-ms", state.cat === "ms" || state.cat === "waifu" || state.cat === "deck"); // master sets, Waifu: no language menu (English names)
   document.body.classList.toggle("cat-dex", state.cat === "dex");
   document.body.classList.toggle("no-tabs", isFixedCat(state.cat) || state.cat === "home" || state.cat === "dex" || state.cat === "waifu"); // EX, Full Arts, Most valuable, home: no sub-tabs
   $("total").classList.toggle("on", state.cat === "top");
@@ -1486,8 +1531,8 @@ function renderTabs(){
     return;
   }
   $("tabs").innerHTML = userLists().map(a => {
-    const k = lkey(a), have = mem.cards[k] ? ownedCount(a) : null;
-    const [, tip] = have === null ? ["…", "Loading…"] : pctLabel(have, mem.cards[k].length);
+    const k = lkey(a), deck = state.cat === "deck", have = deck ? 0 : mem.cards[k] ? ownedCount(a) : null;
+    const [, tip] = deck ? ["", deckCount(a) + " of 60 cards"] : have === null ? ["…", "Loading…"] : pctLabel(have, mem.cards[k].length);
     return `<li class="tab ${k === activeKeyOf() ? "on" : ""}" data-key="${esc(k)}">
       <button data-open="${esc(k)}" title="${tip}"><b>${esc(a.name)}${langLabel(a.lang)}</b></button>
       <button class="x" data-remove="${esc(k)}" aria-label="Remove ${esc(a.name)}">×</button></li>`;
@@ -1537,6 +1582,7 @@ function render(){
   homeHtml = "";
   if (state.cat === "dex"){ renderDex(); return; }
   if (state.cat === "waifu"){ renderWaifu(); return; }
+  if (state.cat === "deck"){ renderDecks(); return; }
   if (!a){
     tb.hidden = true;
     m.innerHTML = state.cat === "ms" ? `<div class="empty"><h2>Start a master set</h2>
@@ -1714,6 +1760,7 @@ $("addForm").addEventListener("submit", e => {
   if (state.cat === "fa"){ searchCards(name, lang); $("artistInput").value = ""; return; }
   if (state.cat === "ms"){ addMasterSet(name); return; }
   if (state.cat === "waifu"){ addWaifu(name); return; }
+  if (state.cat === "deck"){ addDeck(name); return; }
   if (isFixedCat(state.cat)) state.cat = "artists";
   name = exactName(name, knownNames({ kind: state.cat === "poke" ? "poke" : "", lang })) || name; // "pikachu" → "Pikachu"
   const a = state.cat === "poke" ? { name, lang, kind: "poke" } : { name, lang }, list = userLists();
@@ -1880,7 +1927,7 @@ $("tabs").addEventListener("click", e => {
   if (sub){ state.exSub = sub.dataset.sub; ui.set = ""; save(); render(); return; }
   if (rm){
     const k = rm.dataset.remove, list = userLists(), i = list.findIndex(x => lkey(x) === k);
-    if (i < 0 || !confirm(`Remove ${list[i].name}? Your owned checkmarks are kept, and come back if you add it again.`)) return;
+    if (i < 0 || !confirm(state.cat === "deck" ? `Delete the ${list[i].name} deck and its card list?` : `Remove ${list[i].name}? Your owned checkmarks are kept, and come back if you add it again.`)) return;
     list.splice(i, 1);
     if (activeKeyOf() === k) setActiveKey(list[0] ? lkey(list[0]) : null);
     save(); render(); loadArtist(activeList());
@@ -2201,7 +2248,7 @@ $("zoomClose").addEventListener("click", () => $("zoomDlg").close());
 $("zoomDlg").addEventListener("click", e => { if (e.target === $("zoomDlg")) $("zoomDlg").close(); });
 
 // What a backup holds (the Backup file and the cloud backup use the same format).
-const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), waifus: state.waifus.length ? state.waifus.map(w => ({ name: w.name, lang: w.lang })) : undefined, waifuAuto: state.waifuAuto.length ? state.waifuAuto : undefined, versions: state.versions, extraVers: Object.keys(state.extraVers).length ? state.extraVers : undefined, seeded: state.seeded, dex: state.dex, owned: state.owned });
+const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), waifus: state.waifus.length ? state.waifus.map(w => ({ name: w.name, lang: w.lang })) : undefined, waifuAuto: state.waifuAuto.length ? state.waifuAuto : undefined, versions: state.versions, extraVers: Object.keys(state.extraVers).length ? state.extraVers : undefined, seeded: state.seeded, dex: state.dex, decks: state.decks?.length ? state.decks.map(d => ({ name: d.name, cards: d.cards.map(({ off, ...e }) => e) })) : undefined, owned: state.owned });
 function applyBackup(d){
   if (!Array.isArray(d?.artists) || !d.owned || typeof d.owned !== "object") throw new Error("not a backup");
   state.artists = d.artists.map(a => ({ name: a.name, lang: a.lang || "en" }));
@@ -2214,6 +2261,7 @@ function applyBackup(d){
   if (d.extraVers && typeof d.extraVers === "object") state.extraVers = d.extraVers; // older backups leave extra versions as they are
   if (Array.isArray(d.waifuAuto)) state.waifuAuto = [...new Set([...state.waifuAuto, ...d.waifuAuto])];
   if (Array.isArray(d.waifus)) state.waifus = d.waifus.map(w => ({ name: w.name, lang: w.lang || "en", kind: "waifu" })); // older backups leave Waifu as is
+  if (Array.isArray(d.decks)){ state.decks = d.decks; if (!state.decks.some(x => dkey(x) === state.activeDeck)) state.activeDeck = state.decks[0] ? dkey(state.decks[0]) : null; } // older backups leave decks as they are
   if (d.dex && typeof d.dex === "object") state.dex = d.dex; // backups from before the Pokédex binder leave it as is
   state.owned = d.owned; state.active = state.artists[0] ? akey(state.artists[0]) : null;
   save(); render(); allLists().forEach(loadArtist);
@@ -3247,6 +3295,353 @@ async function openShared(code, data){
   document.title = "PYB’s TCG Collection (shared)";
 }
 
+// ----- Battle Decks: the owner's 60-card decks, one tab each, with a "Deck Doctor" that checks the build -----
+// state.decks = [{name, cards:[entry]}], tab key dkey = "deck|<name>", open one = state.activeDeck.
+// An entry: {q: copies, name, id?, setId?, setName?, num?, image?, sup: "Pokemon"|"Trainer"|"Energy"|"",
+//   stage, from (evolves from), hp, ty: [type codes], costs: [[codes per attack]], ret (retreat), tt (trainer type),
+//   et ("Basic"/"Special"), rar, be (basic energy type code), unk (not found), pend (details not looked up yet)}.
+// Deck cards are kept apart from owned checkmarks and totals (they are play copies, often bulk).
+const dkey = d => "deck|" + d.name;
+const activeDeck = () => (state.decks || []).find(d => dkey(d) === state.activeDeck) || null;
+const deckCount = d => d.cards.reduce((s, c) => s + c.q, 0);
+const TYPE_CODE = { grass: "G", fire: "R", water: "W", lightning: "L", psychic: "P", fighting: "F", darkness: "D", dark: "D",
+  metal: "M", fairy: "Y", dragon: "N", colorless: "C" };
+// Pokémon TCG Live set codes → TCGdex set ids (the codes printed at the bottom of modern cards).
+const SET_CODES = { SVI: "sv01", PAL: "sv02", OBF: "sv03", MEW: "sv03.5", PAR: "sv04", PAF: "sv04.5", TEF: "sv05", TWM: "sv06",
+  SFA: "sv06.5", SCR: "sv07", SSP: "sv08", PRE: "sv08.5", JTG: "sv09", DRI: "sv10", BLK: "sv10.5b", WHT: "sv10.5w", MEG: "me01",
+  PFL: "me02", ASC: "me02.5", SVE: "sve", SVP: "svp", "PR-SV": "svp", MEP: "mep", SSH: "swsh1", RCL: "swsh2", DAA: "swsh3",
+  CPA: "swsh3.5", VIV: "swsh4", SHF: "swsh4.5", BST: "swsh5", CRE: "swsh6", EVS: "swsh7", CEL: "cel25", FST: "swsh8",
+  BRS: "swsh9", ASR: "swsh10", PGO: "swsh10.5", LOR: "swsh11", SIT: "swsh12", CRZ: "swsh12.5", "PR-SW": "swshp", SWSHP: "swshp" };
+const CODE_OF = Object.fromEntries(Object.entries(SET_CODES).reverse().map(([k, v]) => [v, k]));
+const BASIC_E = /^(?:basic\s+)?(?:\{([GRWLPFDMY])\}|(grass|fire|water|lightning|psychic|fighting|darkness|dark|metal|fairy))\s+energy(?:\s+energy)?$/i;
+const deckMem = { search: {}, sets: null, busy: 0, notes: {} };
+
+// One line of a deck list: "4 Charmander OBF 26", "4x Charmander 26/197", "2 Rare Candy", "8 Basic {R} Energy SVE 2".
+function parseDeckLine(line){
+  let s = line.replace(/\s+/g, " ").trim().replace(/^[-*•]\s*/, "");
+  if (!s || /^(pok[eé]mon|trainers?|energy|total cards)\s*[:(]?\s*\d*\)?\s*$/i.test(s) || /^#/.test(s)) return null;
+  let q = 1, qm = s.match(/^(\d{1,2})\s*[x×]?\s+(.+)$/i);
+  if (qm){ q = +qm[1]; s = qm[2]; } else if ((qm = s.match(/^(.+?)\s+[x×]\s*(\d{1,2})$/i))){ q = +qm[2]; s = qm[1]; }
+  let num = "", total = "", code = "";
+  const nm = s.match(/\s#?((?:[A-Z]{1,4})?\d{1,3}[a-z]?)(?:\s*\/\s*([A-Z]{0,3}\d{1,3}))?$/);
+  if (nm){ num = nm[1]; total = nm[2] || ""; s = s.slice(0, nm.index).trim();
+    const cm = s.match(/\s([A-Z]{2,4}(?:-[A-Z]{2})?|[a-z]{2,4}\d{1,2}(?:\.\d[a-z]?)?)$/);
+    if (cm && !/^(EX|GX|V|VMAX|VSTAR)$/.test(cm[1])){ code = cm[1]; s = s.slice(0, cm.index).trim(); } }
+  s = s.replace(/\s+(PH|ACE)$/, "");
+  return s ? { q: Math.max(1, Math.min(60, q)), name: s, num, total, code, line } : null;
+}
+function basicEnergyEntry(p){
+  const m = p.name.match(BASIC_E); if (!m) return null;
+  const c = m[1] ? m[1].toUpperCase() : TYPE_CODE[m[2].toLowerCase()];
+  return { q: p.q, name: `Basic ${TCG_TYPES[c][0]} Energy`, sup: "Energy", et: "Basic", be: c };
+}
+async function deckSets(){
+  if (deckMem.sets) return deckMem.sets;
+  const list = await getJSON(`${API}/en/sets`);
+  return deckMem.sets = Object.fromEntries(list.map((s, i) => [s.id, { name: s.name, idx: i, off: s.cardCount?.official }]));
+}
+// The longest word of a name is enough for TCGdex's search ("Boss's Orders" → "Orders"); exact names are picked after.
+const searchWord = n => n.replace(/['’]s\b/g, "").split(/[^\p{L}\p{N}-]+/u).filter(w => !/^(ex|EX|GX|V|VMAX|VSTAR)$/.test(w)).sort((a, b) => b.length - a.length)[0] || n;
+async function findDeckCard(p){
+  const sets = await deckSets(), w = searchWord(p.name);
+  const raw = deckMem.search[w] || (deckMem.search[w] = await getJSON(`${API}/en/cards?name=${encodeURIComponent(w)}`).catch(e => { if (e.status === 404) return []; throw e; }));
+  const want = normName(p.name);
+  let hits = raw.filter(c => isPhysical(c) && normName(c.name) === want);
+  if (!hits.length) hits = raw.filter(c => isPhysical(c) && normName(c.name).includes(want));
+  if (p.num){ const byNum = hits.filter(c => normNum(c.localId) === normNum(p.num)); if (byNum.length) hits = byNum; }
+  const sid = SET_CODES[p.code?.toUpperCase()] || (p.code && sets[p.code.toLowerCase()] ? p.code.toLowerCase() : "");
+  const score = c => { const s = setIdOf(c.id), info = sets[s] || {};
+    return (sid && s === sid ? 1000 : 0) + (p.total && +info.off === +p.total.replace(/\D/g, "") ? 500 : 0) + (info.idx ?? 0) / 1000 + (c.image ? .5 : 0); };
+  return hits.sort((a, b) => score(b) - score(a))[0] || null;
+}
+async function detailsFor(e){
+  const d = await getJSON(`${API}/en/cards/${encodeURIComponent(e.id)}`);
+  const code = t => TYPE_CODE[String(t).toLowerCase()] || "C";
+  Object.assign(e, { name: d.name || e.name, sup: d.category || "", image: d.image || e.image || "", setName: d.set?.name || e.setName,
+    rar: d.rarity || "", ...(d.category === "Pokemon" ? { stage: d.stage || "", from: d.evolveFrom || "", hp: d.hp || 0,
+      ty: (d.types || []).map(code), costs: (d.attacks || []).map(a => (a.cost || []).map(code)), ret: d.retreat ?? null } : {}),
+    ...(d.category === "Trainer" ? { tt: d.trainerType || "" } : {}), ...(d.category === "Energy" ? { et: d.energyType || "" } : {}) });
+  delete e.pend;
+}
+// Turn typed lines into deck entries (looked up on TCGdex). Same card twice → copies add up.
+async function addDeckLines(deck, text, note){
+  const lines = text.split(/\r?\n/).map(parseDeckLine).filter(Boolean);
+  if (!lines.length) return { added: 0, missed: [] };
+  deckMem.busy++; deckMem.notes[dkey(deck)] = `Looking up ${lines.length} card${lines.length > 1 ? "s" : ""}…`; renderDecks();
+  const missed = []; let added = 0, offline = false;
+  for (const p of lines){
+    let e = basicEnergyEntry(p);
+    if (!e){
+      try {
+        const c = await findDeckCard(p);
+        if (c){ const sid = setIdOf(c.id), sets = deckMem.sets || {};
+          e = { q: p.q, name: c.name, id: c.id, setId: sid, setName: sets[sid]?.name || sid, num: c.localId, image: c.image || "", pend: 1 }; }
+        else { e = { q: p.q, name: p.name, unk: 1, sup: /energy$/i.test(p.name) ? "Energy" : "" }; missed.push(p.line); }
+      } catch(err){ offline = true; e = { q: p.q, name: p.name, num: p.num, code: p.code, total: p.total, pend: 1, off: 1, sup: "" }; }
+    }
+    const same = deck.cards.find(x => (e.id ? x.id === e.id : !x.id && normName(x.name) === normName(e.name)));
+    if (same) same.q += e.q; else deck.cards.push(e);
+    added += e.q;
+  }
+  await fillDeckDetails(deck);
+  deckMem.busy--; delete deckMem.notes[dkey(deck)];
+  if (offline) deckMem.notes[dkey(deck)] = "TCGdex (the card database) isn’t answering right now, so some cards are saved by name only. The app fills them in by itself once it’s back.";
+  save(); renderDecks(); renderTabs();
+  return { added, missed, offline };
+}
+// Look up details (stage, evolves from, attack costs…) of cards that don't have them yet; retries offline ones.
+let deckRetry = null;
+async function fillDeckDetails(deck){
+  let failed = false;
+  for (const e of deck.cards){
+    if (!e.pend) continue;
+    try {
+      if (e.off){ const c = await findDeckCard({ name: e.name, num: e.num, code: e.code, total: e.total });
+        delete e.off; delete e.code; delete e.total;
+        if (!c){ e.unk = 1; delete e.pend; continue; }
+        const sid = setIdOf(c.id); Object.assign(e, { id: c.id, name: c.name, setId: sid, setName: deckMem.sets?.[sid]?.name || sid, num: c.localId, image: c.image || "" }); }
+      await detailsFor(e);
+    } catch(err){ failed = true; }
+  }
+  if (failed && !deckRetry) deckRetry = setTimeout(() => { deckRetry = null; (state.decks || []).forEach(d => fillDeckDetails(d).then(ch => { if (ch){ save(); renderDecks(); } })); }, 60000);
+  return true;
+}
+
+// ----- Deck Doctor: checks the list against the usual building rules and explains what to change -----
+const DRAW_SUP = ["Professor's Research", "Iono", "Judge", "Marnie", "Lillie's Determination", "Cynthia's Ambition", "Hop", "Cheren",
+  "Bianca", "N", "Carmine", "Hilda", "Colress's Experiment", "Professor Burnet", "Cynthia", "Lillie", "Sonia", "Arven", "Irida", "Dawn",
+  "Jacq", "Brock's Scouting", "Professor Sada's Vitality", "Professor Turo's Scenario", "Crispin", "Lacey", "Kieran", "Ciphermaniac's Codebreaking",
+  "Explorer's Guidance", "Team Rocket's Petrel", "Ethan's Adventure", "Lana's Aid", "Pokémon Center Lady", "Tulip", "Roxanne", "Bede"].map(normName);
+const SEARCH_ITEMS = ["Nest Ball", "Ultra Ball", "Quick Ball", "Level Ball", "Great Ball", "Poké Ball", "Buddy-Buddy Poffin", "Evolution Incense",
+  "Hisuian Heavy Ball", "Battle VIP Pass", "Capturing Aroma", "Pokémon Communication", "Fan Call", "Hyper Aroma", "Dusk Ball", "Timer Ball",
+  "Master Ball", "Secret Box", "Pokégear 3.0", "Earthen Vessel", "Energy Search", "Energy Search Pro", "Precious Trolley", "Techno Radar",
+  "Night Stretcher", "Arven's Sandwich", "Glass Trumpet"].map(normName);
+const SWITCHES = ["Switch", "Escape Rope", "Switch Cart", "Prime Catcher", "Rescue Board", "Air Balloon", "Float Stone", "Scoop Up Net",
+  "Bug Catching Set", "Jet Energy", "Mist Energy", "Kieran", "Penny", "Professor Turo's Scenario"].map(normName);
+const GUSTS = ["Boss's Orders", "Counter Catcher", "Prime Catcher", "Pokémon Catcher", "Lysandre", "Guzma", "Cross Switcher", "Kieran", "Team Rocket's Ariana"].map(normName);
+const RECOVERY = ["Night Stretcher", "Super Rod", "Energy Retrieval", "Ordinary Rod", "Superior Energy Retrieval", "Pal Pad", "Miracle Headset", "Rescue Carrier"].map(normName);
+const inSet = (list, e) => list.includes(normName(e.name));
+const prizesOf = e => /^mega\s/i.test(e.name) && /\sex$/i.test(e.name) ? 3 : /(VMAX|V-UNION)$/.test(e.name) ? 3
+  : /(\sex|-EX|\sEX|\sGX|-GX|\sV|VSTAR|\sex)$/.test(e.name) ? 2 : 1;
+const isBasicPoke = e => e.sup === "Pokemon" && (e.stage === "Basic" || (!e.from && !/stage|vmax|vstar|break|mega|level/i.test(e.stage || "")));
+const isAce = e => /ace spec/i.test(e.rar || "") || / ACE$/.test(e.name);
+// Chance of drawing at least one of k copies in n cards from a deck of N.
+function chanceAny(N, k, n){ if (k <= 0) return 0; if (N - k < n) return 1; let p = 1; for (let i = 0; i < n; i++) p *= (N - k - i) / (N - i); return 1 - p; }
+const pct = x => Math.round(x * 100) + "%";
+
+function deckDoctor(d){
+  const cards = d.cards, N = deckCount(d), out = [], add = (lvl, t, x = "") => out.push({ lvl, t, x });
+  const sum = f => cards.filter(f).reduce((s, e) => s + e.q, 0);
+  const P = sum(e => e.sup === "Pokemon"), T = sum(e => e.sup === "Trainer"), E = sum(e => e.sup === "Energy");
+  const B = sum(isBasicPoke), pend = sum(e => e.pend && !e.unk), unk = sum(e => e.unk);
+  const stats = { N, P, T, E, B, mull: B ? 1 - chanceAny(N || 60, B, 7) : 1 };
+  if (!N) return { stats, out, grade: null };
+  // Size and copies
+  if (N !== 60) add(N > 60 ? "bad" : "warn", N > 60 ? `Too many cards: ${N}. Take out ${N - 60}.` : `${N} of 60 cards. Add ${60 - N} more.`,
+    "A deck for a real game has exactly 60 cards." + (N < 60 ? " Until it’s full, the advice below is a preview." : ""));
+  const byName = {}; cards.forEach(e => { if (e.be) return; const k = normName(e.name); byName[k] = (byName[k] || 0) + e.q; });
+  Object.entries(byName).filter(([, q]) => q > 4).forEach(([k]) => { const e = cards.find(x => normName(x.name) === k);
+    add("bad", `More than 4 copies of ${e.name}.`, "You may have at most 4 cards with the same name (only Basic Energy can go above 4)."); });
+  const aces = sum(isAce); if (aces > 1) add("bad", `${aces} ACE SPEC cards.`, "Only 1 ACE SPEC card is allowed in a deck. Keep your best one.");
+  const rad = sum(e => /^radiant\s/i.test(e.name)); if (rad > 1) add("bad", `${rad} Radiant Pokémon.`, "Only 1 Radiant Pokémon is allowed in a deck.");
+  if (unk) add("warn", `${unk} card${unk > 1 ? "s" : ""} not identified.`, "Check the spelling under “Not identified yet” below: remove it and add it again (the number from the bottom of the card helps).");
+  if (pend) add("tip", `${pend} card${pend > 1 ? "s" : ""} still being looked up.`, "The checks below get more accurate once every card is identified.");
+  // Basics and opening hands
+  const mull = stats.mull;
+  if (B < 7) add("bad", `Only ${B} Basic Pokémon: you’ll mulligan ${pct(mull)} of the time.`, "With no Basic in your opening 7 cards you must reshuffle and your opponent draws extra. Aim for 10–14 Basics, or add Nest Ball / Buddy-Buddy Poffin to find them.");
+  else if (B < 10) add("warn", `${B} Basic Pokémon: about ${pct(mull)} chance of a mulligan.`, "Most good decks run 10 or more Basics (mulligan around 12% or less).");
+  else add("good", `${B} Basic Pokémon: ${pct(1 - mull)} of opening hands have one.`, "");
+  // Mix of Pokémon / Trainers / Energy
+  if (P > 22) add("warn", `${P} Pokémon is a lot.`, "Too many Pokémon leaves little room for Trainers that draw and search. Most decks play 12–20.");
+  else if (P && P < 10) add("warn", `Only ${P} Pokémon.`, "You might run out of attackers. Most decks play 12–20.");
+  if (T < 26 && N >= 40) add("warn", `Only ${T} Trainers: add more.`, "Trainers are what make a deck consistent (drawing, searching, switching). Most decks play 30–38. Replace extra Pokémon or Energy with Trainers.");
+  else if (T >= 26) add("good", `${T} Trainers.`, "");
+  // Energy: types the attacks need vs. what the deck has
+  const attackers = cards.filter(e => e.sup === "Pokemon" && e.costs?.length);
+  const need = new Set(attackers.flatMap(e => e.costs.flat()).filter(c => c !== "C"));
+  const have = new Set(cards.filter(e => e.be).map(e => e.be)), special = sum(e => e.sup === "Energy" && !e.be);
+  need.forEach(c => { if (!have.has(c)) add(special ? "warn" : "bad", `No ${TCG_TYPES[c][0]} Energy, but attacks need it.`,
+    `${attackers.filter(e => e.costs.flat().includes(c)).map(e => e.name).filter((n, i, a) => a.indexOf(n) === i).slice(0, 4).join(", ")} need${attackers.length > 1 ? "" : "s"} ${TCG_TYPES[c][1]} ${TCG_TYPES[c][0]} Energy. Add some Basic ${TCG_TYPES[c][0]} Energy.`); });
+  have.forEach(c => { if (attackers.length && !need.has(c)) add("warn", `${TCG_TYPES[c][0]} Energy isn’t used by any attack.`, `None of your Pokémon’s attacks need ${TCG_TYPES[c][0]} Energy (it only pays for ⭐ costs). Swap it for the type your attackers use.`); });
+  const big = Math.max(0, ...attackers.map(e => Math.max(0, ...e.costs.map(x => x.length))));
+  const [lo, hi] = big >= 4 ? [12, 15] : big === 3 ? [10, 13] : big === 2 ? [8, 11] : [7, 10];
+  if (E && E < lo) add("warn", `${E} Energy may be too few.`, `Your biggest attack costs ${big} Energy; decks like this usually play ${lo}–${hi} Energy so you can attack every turn.`);
+  else if (E > hi + 1) add("warn", `${E} Energy may be too many.`, `Your biggest attack costs ${big} Energy; ${lo}–${hi} is usually enough. Extra Energy cards are dead draws: swap a few for Trainers.`);
+  else if (E && attackers.length) add("good", `${E} Energy fits your attacks (up to ${big} Energy).`, "");
+  if (!E && N >= 40) add("bad", "No Energy cards.", "Your Pokémon can’t attack without Energy.");
+  // Evolution lines
+  const qOf = name => sum(e => e.sup === "Pokemon" && normName(e.name) === normName(name));
+  const candy = sum(e => normName(e.name) === "rarecandy");
+  const evos = cards.filter(e => e.sup === "Pokemon" && e.from);
+  const seen = new Set();
+  evos.forEach(e => {
+    if (seen.has(normName(e.name))) return; seen.add(normName(e.name));
+    const n = qOf(e.name), pre = qOf(e.from), stage2 = /stage ?2/i.test(e.stage || "");
+    const basicName = stage2 ? cards.find(x => normName(x.name) === normName(e.from))?.from : e.from;
+    if (!pre && !(stage2 && candy && basicName && qOf(basicName)))
+      add("bad", `${e.name} evolves from ${e.from}, but the deck has no ${e.from}.`, stage2 && !candy ? `Add ${e.from}, or Rare Candy to jump straight from ${basicName || "the Basic"}.` : `Add ${Math.max(2, n)} ${e.from}.`);
+    if (stage2){
+      const b = basicName ? qOf(basicName) : 0;
+      if (basicName && !b) add("bad", `No ${basicName} to start the ${e.name} line.`, `Add 3–4 ${basicName}.`);
+      else if (b && b < Math.min(4, n + 1)) add("warn", `${e.name} line: only ${b} ${basicName}.`, `Stage 2 lines work best as 4 ${basicName} – 3 ${e.from} – 3 ${e.name} (or 4-2-3 with Rare Candy). With ${b} ${basicName}, you’ll often never get one into play. Odds of a ${basicName} in your opening hand: ${pct(chanceAny(N || 60, b, 7))}.`);
+      if (!candy) add("warn", `${e.name} is a Stage 2 but there’s no Rare Candy.`, "Rare Candy lets a Basic evolve straight to its Stage 2 (skipping Stage 1). Stage 2 decks usually play 3–4.");
+      else if (candy < 3 && n >= 2) add("tip", `Only ${candy} Rare Candy.`, "Most Stage 2 decks play 3–4 so they evolve on turn 2.");
+    } else if (pre && pre < n) add("warn", `More ${e.name} (${n}) than ${e.from} (${pre}).`, `You can only evolve what you have in play. Play at least as many ${e.from} as ${e.name}, ideally one more.`);
+  });
+  const lines2 = new Set(evos.filter(e => /stage ?2/i.test(e.stage || "")).map(e => normName(e.name)));
+  if (lines2.size > 2) add("warn", `${lines2.size} different Stage 2 Pokémon.`, "Each Stage 2 line takes 8–11 cards. Focus on one or two main lines and give them more copies.");
+  // Attackers and prizes
+  const multi = sum(e => e.sup === "Pokemon" && prizesOf(e) > 1);
+  const mains = cards.filter(e => e.sup === "Pokemon" && prizesOf(e) > 1);
+  if (!multi && P) add("tip", "No ex / V Pokémon.", "Pokémon ex hit much harder and have more HP. Building around 2–3 copies of one strong ex (and its Basic, if it evolves) is the easiest upgrade. They give up 2 Prize cards when knocked out, so protect them.");
+  else if (multi) add("good", `${multi} ex / V-type Pokémon (${[...new Set(mains.map(e => e.name))].slice(0, 3).join(", ")}${mains.length > 3 ? "…" : ""}).`, "Remember: each one knocked out gives your opponent 2 (or 3) Prize cards.");
+  const singles = cards.filter(e => isBasicPoke(e) && e.q === 1 && !cards.some(x => x.from && normName(x.from) === normName(e.name)) && prizesOf(e) === 1);
+  if (singles.length >= 4) add("warn", `${singles.length} single-copy Basic Pokémon.`, `Lots of one-ofs (${singles.slice(0, 4).map(e => e.name).join(", ")}…) make the deck random. Cut some and play more copies of your main Pokémon.`);
+  // Trainer jobs: draw, search, switch, gust, recovery
+  const draw = sum(e => inSet(DRAW_SUP, e)), sup = sum(e => e.tt === "Supporter"), search = sum(e => inSet(SEARCH_ITEMS, e));
+  const sw = sum(e => inSet(SWITCHES, e)), gust = sum(e => inSet(GUSTS, e)), rec = sum(e => inSet(RECOVERY, e));
+  const stad = sum(e => e.tt === "Stadium"), tools = sum(e => e.tt === "Pokémon Tool" || e.tt === "Tool");
+  if (N >= 40){
+    if (sup < 6) add("warn", `Only ${sup} Supporter${sup === 1 ? "" : "s"}.`, "You can play one Supporter per turn, so you want one in hand most turns: 8–12 is typical. Draw Supporters like Professor’s Research, Iono or Lillie’s Determination refill your hand.");
+    else if (draw < 6) add("warn", `${draw} draw/search Supporters.`, "Aim for about 8: e.g. 4 Professor’s Research + 3–4 Iono (or Judge / Lillie’s Determination / Arven).");
+    else add("good", `${sup} Supporters (${draw} draw or search).`, "");
+    if (search < 4) add("warn", `Only ${search} Pokémon-search Item${search === 1 ? "" : "s"}.`, "Items like Nest Ball, Ultra Ball, Buddy-Buddy Poffin or Level Ball find the Pokémon you need. Most decks play 6–8.");
+    else add("good", `${search} search Items.`, "");
+    const heavy = cards.filter(e => e.sup === "Pokemon" && (e.ret ?? 0) >= 2).length;
+    if (!sw) add("warn", "No way to switch your Active Pokémon.", `Add 2–3 Switch (or Escape Rope / Switch Cart). Without them, a Pokémon that’s Asleep, Paralyzed or ${heavy ? "has a big Retreat Cost" : "the wrong attacker"} gets stuck.`);
+    if (!gust) add("tip", "Nothing to pull your opponent’s Benched Pokémon up.", "1–2 Boss’s Orders (or Counter Catcher / Prime Catcher) lets you knock out the Pokémon you choose, often to win the game.");
+    if (!rec) add("tip", "No recovery card.", "1 Night Stretcher or Super Rod gets knocked-out Pokémon (or Energy) back when you run low.");
+    if (!stad) add("tip", "No Stadium.", "A Stadium is optional, but 1–2 can help you and also replace your opponent’s Stadium.");
+  }
+  // Score: start at 100, lose points for problems.
+  const score = Math.max(0, Math.min(100, 100 - out.filter(o => o.lvl === "bad").length * 15 - out.filter(o => o.lvl === "warn").length * 6 - out.filter(o => o.lvl === "tip").length * 2));
+  const grade = N < 40 ? null : score >= 90 ? "A" : score >= 78 ? "B" : score >= 62 ? "C" : score >= 45 ? "D" : "F";
+  const rank = { bad: 0, warn: 1, tip: 2, good: 3 }; out.sort((a, b) => rank[a.lvl] - rank[b.lvl]);
+  return { stats: { ...stats, draw, sup, search, sw, gust, rec, stad, tools, multi }, out, grade, score };
+}
+
+// ----- Drawing the deck page -----
+const SUP_ORDER = { Supporter: 0, Item: 1, "Pokémon Tool": 2, Tool: 2, Stadium: 3 };
+function deckSections(d){
+  const cards = d.cards.map((e, i) => ({ ...e, i }));
+  // Pokémon grouped by evolution line: each Basic, then what evolves from it.
+  const poke = cards.filter(e => e.sup === "Pokemon"), root = e => { let r = e, n = 0;
+    while (r.from && n++ < 4){ const up = poke.find(x => normName(x.name) === normName(r.from)); if (!up) return normName(r.from); r = up; } return normName(r.name); };
+  const depth = e => /stage ?2/i.test(e.stage || "") ? 2 : e.from ? 1 : 0;
+  poke.sort((a, b) => root(a).localeCompare(root(b)) || depth(a) - depth(b) || a.name.localeCompare(b.name));
+  const tr = cards.filter(e => e.sup === "Trainer").sort((a, b) => (SUP_ORDER[a.tt] ?? 5) - (SUP_ORDER[b.tt] ?? 5) || b.q - a.q || a.name.localeCompare(b.name));
+  const en = cards.filter(e => e.sup === "Energy").sort((a, b) => (a.be ? 0 : 1) - (b.be ? 0 : 1) || b.q - a.q);
+  const other = cards.filter(e => !["Pokemon", "Trainer", "Energy"].includes(e.sup));
+  return [["Pokémon", poke], ["Trainers", tr], ["Energy", en], ["Not identified yet", other]].filter(([, l]) => l.length);
+}
+function deckCardHtml(e){
+  const pic = e.be ? null : cardImages(e, "en");
+  const sub = e.be ? "Basic Energy" : e.unk ? "Not found: check the spelling" : e.pend ? "Looking up…"
+    : [e.setName, e.num ? "#" + e.num : "", e.tt || (e.stage && e.stage !== "Basic" ? e.stage.replace(/(\d)/, " $1") : "")].filter(Boolean).join(" · ");
+  const face = e.be ? `<span class="sleeve deck-energy t-${e.be}"><span>${TCG_TYPES[e.be][1]}</span><b>${TCG_TYPES[e.be][0]}</b></span>`
+    : pic ? `<span class="sleeve"><img loading="lazy" src="${esc(pic.small)}" alt="" onerror="noPicture(this)"></span>` : `<span class="sleeve"><span class="noimg">${esc(e.name)}</span></span>`;
+  return `<li class="pocket deck-card${e.unk ? " unk" : ""}">
+    ${pic ? `<button class="deck-face" data-zoom="${esc(pic.large)}" title="Enlarge">${face}</button>` : `<span class="deck-face">${face}</span>`}
+    <span class="deck-q">×${e.q}</span>
+    <div class="meta"><strong>${esc(e.name)}</strong><span>${esc(sub)}</span>
+      ${viewOnly ? "" : `<span class="deck-btns"><button data-deck-q="${e.i}" data-d="-1" aria-label="One fewer ${esc(e.name)}">−</button><button data-deck-q="${e.i}" data-d="1" aria-label="One more ${esc(e.name)}">＋</button><button data-deck-rm="${e.i}" aria-label="Remove ${esc(e.name)}" title="Remove">🗑</button></span>`}</div></li>`;
+}
+const DOC_ICON = { bad: "✗", warn: "!", tip: "💡", good: "✓" };
+function renderDecks(){
+  if (state.cat !== "deck") return;
+  const m = $("main"), tb = $("toolbar"), d = activeDeck();
+  if (!d){
+    tb.hidden = true;
+    m.innerHTML = `<div class="empty"><h2>Your battle decks</h2><p>Type a name for a deck in the box above (like “Fire” or “Charizard ex”) and click Add. Each deck gets its own tab.</p></div>`;
+    return;
+  }
+  const N = deckCount(d), doc = deckDoctor(d), s = doc.stats;
+  tb.hidden = false;
+  tb.innerHTML = `<div class="tb-head"><h2><button class="tb-title" type="button" data-to-top title="Back to top">${esc(d.name)} deck</button></h2>
+    <div class="count"><strong>${N}</strong> / 60 cards</div><div class="bar"><span style="width:${Math.min(100, N / 60 * 100)}%"></span></div>
+    <div class="count">${s.P} Pokémon · ${s.T} Trainers · ${s.E} Energy</div></div>
+    <div class="filters">${viewOnly ? "" : `<button class="btn" data-deck-paste>📋 Add cards from a list</button>`}<button class="btn light-dark" data-deck-copy ${N ? "" : "disabled"}>Copy deck list</button></div>`;
+  const note = deckMem.notes[dkey(d)];
+  if (!N){
+    m.innerHTML = `${note ? `<p class="status">${esc(note)}</p>` : ""}<div class="empty deck-empty"><h2>Add your ${esc(d.name)} cards</h2>
+      <p>The quickest way: click <b>📋 Add cards from a list</b> and type one card per line, how many you have first, then the name and the number printed at the bottom of the card:</p>
+      <pre class="deck-eg">4 Charmander 26/197
+3 Charmeleon 27/197
+2 Charizard ex OBF 125
+4 Rare Candy
+4 Professor's Research
+10 Fire Energy</pre>
+      <p>The number helps pick the right card when there are several printings; it can be left off (especially for Trainers and Energy). Got a list from Pokémon TCG Live? Paste it in as it is.</p>
+      ${viewOnly ? "" : `<p><button class="btn" data-deck-paste>📋 Add cards from a list</button></p>`}</div>`;
+    return;
+  }
+  const bar = (label, v, lo, hi, max) => `<div class="dd-meter"><span>${label}</span><div class="dd-track"><i class="dd-ok" style="left:${lo / max * 100}%;width:${(hi - lo) / max * 100}%"></i><b style="left:${Math.min(100, v / max * 100)}%"></b></div><strong>${v}</strong><small>${lo}–${hi}</small></div>`;
+  m.innerHTML = `${note ? `<p class="status">${esc(note)}</p>` : ""}
+    <section class="doctor">
+      <div class="dd-head"><div class="dd-grade g-${doc.grade || "x"}">${doc.grade || "–"}</div>
+        <div><h3>Deck Doctor</h3><p>${doc.grade ? `Score ${doc.score}/100. Fix the ✗ and ! items first; 💡 are ideas.` : "Add at least 40 cards to get a grade. Here’s what it sees so far:"}</p></div></div>
+      <div class="dd-meters">${bar("Pokémon", s.P, 12, 20, 30)}${bar("Trainers", s.T, 30, 38, 45)}${bar("Energy", s.E, 8, 14, 20)}${bar("Basics", s.B, 10, 14, 20)}</div>
+      <p class="dd-odds">Opening hands with a Basic Pokémon: <b>${pct(1 - s.mull)}</b> · Mulligan: <b>${pct(s.mull)}</b></p>
+      <ul class="dd-list">${doc.out.map(o => `<li class="dd-${o.lvl}"><i>${DOC_ICON[o.lvl]}</i><div><b>${esc(o.t)}</b>${o.x ? `<span>${esc(o.x)}</span>` : ""}</div></li>`).join("")}</ul>
+    </section>
+    ${deckSections(d).map(([h, l]) => `<h3 class="deck-h">${h} <small>${l.reduce((x, e) => x + e.q, 0)}</small></h3><ul class="grid deck-grid">${l.map(deckCardHtml).join("")}</ul>`).join("")}`;
+}
+// The deck as a plain list (Pokémon TCG Live style), to copy into a message or another app.
+function deckListText(d){
+  return deckSections(d).map(([h, l]) => `${h}: ${l.reduce((x, e) => x + e.q, 0)}\n` + l.map(e =>
+    `${e.q} ${e.name}${e.setId ? ` ${CODE_OF[e.setId] || e.setId} ${e.num}` : ""}`).join("\n")).join("\n\n") + `\n\nTotal Cards: ${deckCount(d)}`;
+}
+function addDeck(name){
+  name = name.replace(/\s+deck$/i, "").trim(); if (!name) return;
+  state.decks = state.decks || [];
+  let d = state.decks.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!d){ d = { name, cards: [] }; state.decks.push(d); }
+  state.activeDeck = dkey(d); $("artistInput").value = ""; save(); render(); window.scrollTo(0, 0);
+}
+// Starting decks (the owner's three, added once; removing one sticks). Called from seedMasterSets.
+function seedDecks(){
+  state.decks = Array.isArray(state.decks) ? state.decks : [];
+  let added = false;
+  ["Fire", "Fighting", "Psychic/Dark"].forEach(name => {
+    const tag = "deck:" + name; if (state.seeded.includes(tag)) return;
+    state.seeded.push(tag);
+    if (!state.decks.some(d => d.name === name)){ state.decks.push({ name, cards: [] }); added = true; }
+  });
+  if (!state.activeDeck && state.decks[0]) state.activeDeck = "deck|" + state.decks[0].name; // (dkey isn't defined yet when this first runs)
+  return added;
+}
+function openDeckPaste(){
+  const d = activeDeck(); if (!d) return;
+  $("deckPasteName").textContent = d.name; $("deckText").value = ""; $("deckPasteMsg").textContent = "";
+  $("deckPasteDlg").showModal(); $("deckText").focus();
+}
+$("deckPasteGo").addEventListener("click", async () => {
+  const d = activeDeck(), text = $("deckText").value; if (!d || !text.trim()) return;
+  const btn = $("deckPasteGo"); btn.disabled = true; $("deckPasteMsg").textContent = "Looking up your cards…";
+  const r = await addDeckLines(d, text);
+  btn.disabled = false;
+  if (r.missed.length){ $("deckPasteMsg").innerHTML = `Added ${r.added} cards. Couldn’t find: <b>${r.missed.map(esc).join("</b>, <b>")}</b>. They’re in the deck under “Not identified yet”: remove them and type them again with a different spelling or the card number.`; return; }
+  $("deckPasteDlg").close();
+});
+$("main").addEventListener("click", e => {
+  if (state.cat !== "deck" || viewOnly) return;
+  const d = activeDeck(); if (!d) return;
+  const q = e.target.closest("[data-deck-q]"), rm = e.target.closest("[data-deck-rm]");
+  if (q){ const c = d.cards[+q.dataset.deckQ]; if (!c) return; c.q += +q.dataset.d;
+    if (c.q <= 0){ const i = d.cards.indexOf(c); d.cards.splice(i, 1); c.q = 1; showUndo(`${c.name} removed from the deck.`, () => { d.cards.splice(i, 0, c); save(); renderDecks(); renderTabs(); }); }
+    save(); renderDecks(); renderTabs(); return; }
+  if (rm){ const i = +rm.dataset.deckRm, [c] = d.cards.splice(i, 1); if (!c) return;
+    save(); renderDecks(); renderTabs(); showUndo(`${c.q} × ${c.name} removed from the deck.`, () => { d.cards.splice(i, 0, c); save(); renderDecks(); renderTabs(); }); }
+});
+document.addEventListener("click", e => {
+  if (state.cat !== "deck") return;
+  if (e.target.closest("[data-deck-paste]")){ openDeckPaste(); return; }
+  const cp = e.target.closest("[data-deck-copy]");
+  if (cp){ const d = activeDeck(); if (!d) return; const t = deckListText(d);
+    navigator.clipboard?.writeText(t).then(() => { cp.textContent = "Copied ✓"; setTimeout(() => cp.textContent = "Copy deck list", 2000); },
+      () => prompt("Copy your deck list:", t)); }
+});
+
 // Start
 (async () => {
   const m = location.hash.match(/^#share=(.+)$/), s = location.hash.match(/^#s=([0-9a-fA-F]+)$/);
@@ -3270,6 +3665,7 @@ async function openShared(code, data){
   updateAddBox();
   loadArtist(activeList());
   allLists().forEach(loadArtist);
+  if (!viewOnly) (state.decks || []).forEach(d => { if (d.cards.some(e => e.pend)) fillDeckDetails(d).then(() => { save(); renderDecks(); }); });
 })();
 </script>
 <!-- Back to top: a round button in the bottom-right corner, shown once the page is scrolled down a bit. -->
