@@ -3350,8 +3350,9 @@ async function findDeckCard(p){
   if (!hits.length) hits = raw.filter(c => isPhysical(c) && normName(c.name).includes(want));
   if (p.num){ const byNum = hits.filter(c => normNum(c.localId) === normNum(p.num)); if (byNum.length) hits = byNum; }
   const sid = SET_CODES[p.code?.toUpperCase()] || (p.code && sets[p.code.toLowerCase()] ? p.code.toLowerCase() : "");
+  const suf = p.name.match(/[\s-](ex|EX|GX)$/)?.[1]; // "Sylveon EX" (2015) and "Sylveon ex" (2024) are different cards
   const score = c => { const s = setIdOf(c.id), info = sets[s] || {};
-    return (sid && s === sid ? 1000 : 0) + (p.total && +info.off === +p.total.replace(/\D/g, "") ? 500 : 0) + (info.idx ?? 0) / 1000 + (c.image ? .5 : 0); };
+    return (suf && c.name.endsWith(suf) ? 2000 : 0) + (sid && s === sid ? 1000 : 0) + (p.total && +info.off === +p.total.replace(/\D/g, "") ? 500 : 0) + (info.idx ?? 0) / 1000 + (c.image ? .5 : 0); };
   return hits.sort((a, b) => score(b) - score(a))[0] || null;
 }
 async function detailsFor(e){
@@ -3429,6 +3430,11 @@ const isAce = e => /ace spec/i.test(e.rar || "") || / ACE$/.test(e.name);
 function chanceAny(N, k, n){ if (k <= 0) return 0; if (N - k < n) return 1; let p = 1; for (let i = 0; i < n; i++) p *= (N - k - i) / (N - i); return 1 - p; }
 const pct = x => Math.round(x * 100) + "%";
 
+// Special Energy that counts as other types: every type (Luminous, Rainbow, Legacy…) or the letters printed on Blend/Unit Energy.
+const RAINBOW_E = { luminousenergy: "GRWLPFDMYN", rainbowenergy: "GRWLPFDMYN", legacyenergy: "GRWLPFDMYN", prismenergy: "GRWLPFDMYN",
+  auroraenergy: "GRWLPFDMYN", multienergy: "GRWLPFDMYN", neoupperenergy: "GRWLPFDMYN", reversalenergy: "GRWLPFDMYN", spiralenergy: "GRWLPFDMYN",
+  blendenergygrpd: "GRPD", blendenergywlfm: "WLFM", unitenergygrw: "GRW", unitenergylpm: "LPM", unitenergyfdy: "FDY" };
+const rainbowTypes = e => RAINBOW_E[normName(e.name)] || "";
 function deckDoctor(d){
   const cards = d.cards, N = deckCount(d), out = [], add = (lvl, t, x = "") => out.push({ lvl, t, x });
   const sum = f => cards.filter(f).reduce((s, e) => s + e.q, 0);
@@ -3460,8 +3466,16 @@ function deckDoctor(d){
   const attackers = cards.filter(e => e.sup === "Pokemon" && e.costs?.length);
   const need = new Set(attackers.flatMap(e => e.costs.flat()).filter(c => c !== "C"));
   const have = new Set(cards.filter(e => e.be).map(e => e.be)), special = sum(e => e.sup === "Energy" && !e.be);
-  need.forEach(c => { if (!have.has(c)) add(special ? "warn" : "bad", `No ${TCG_TYPES[c][0]} Energy, but attacks need it.`,
-    `${attackers.filter(e => e.costs.flat().includes(c)).map(e => e.name).filter((n, i, a) => a.indexOf(n) === i).slice(0, 4).join(", ")} need${attackers.length > 1 ? "" : "s"} ${TCG_TYPES[c][1]} ${TCG_TYPES[c][0]} Energy. Add some Basic ${TCG_TYPES[c][0]} Energy.`); });
+  const rainbow = cards.filter(e => e.sup === "Energy" && !e.be && rainbowTypes(e));
+  need.forEach(c => {
+    if (have.has(c)) return;
+    const who = attackers.filter(e => e.costs.flat().includes(c)).map(e => e.name).filter((n, i, a) => a.indexOf(n) === i).slice(0, 4).join(", ");
+    const cover = rainbow.filter(e => rainbowTypes(e).includes(c)), n = cover.reduce((s, e) => s + e.q, 0);
+    if (n) add(n >= 4 ? "tip" : "warn", `Only ${n} ${cover.map(e => e.name).filter((x, i, a) => a.indexOf(x) === i).join(" / ")} can pay for ${TCG_TYPES[c][0]}.`,
+      `${cover[0].name} counts as any type, so ${who} can attack with it. But with just ${n}, ${who} can only attack when you happen to draw ${n > 1 ? "one" : "it"}. Adding a few Basic ${TCG_TYPES[c][0]} Energy makes it reliable.`);
+    else add(special ? "warn" : "bad", `No ${TCG_TYPES[c][0]} Energy, but attacks need it.`,
+      `${who} need${who.includes(",") ? "" : "s"} ${TCG_TYPES[c][1]} ${TCG_TYPES[c][0]} Energy. Add some Basic ${TCG_TYPES[c][0]} Energy.`);
+  });
   have.forEach(c => { if (attackers.length && !need.has(c)) add("warn", `${TCG_TYPES[c][0]} Energy isn’t used by any attack.`, `None of your Pokémon’s attacks need ${TCG_TYPES[c][0]} Energy (it only pays for ⭐ costs). Swap it for the type your attackers use.`); });
   const big = Math.max(0, ...attackers.map(e => Math.max(0, ...e.costs.map(x => x.length))));
   const [lo, hi] = big >= 4 ? [12, 15] : big === 3 ? [10, 13] : big === 2 ? [8, 11] : [7, 10];
