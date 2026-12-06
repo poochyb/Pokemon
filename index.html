@@ -3355,11 +3355,22 @@ async function findDeckCard(p){
     return (suf && c.name.endsWith(suf) ? 2000 : 0) + (sid && s === sid ? 1000 : 0) + (p.total && +info.off === +p.total.replace(/\D/g, "") ? 500 : 0) + (info.idx ?? 0) / 1000 + (c.image ? .5 : 0); };
   return hits.sort((a, b) => score(b) - score(a))[0] || null;
 }
+// Energy types a card's text talks about ("If this Pokémon has any Darkness Energy attached…"), with the ability or attack
+// that says it: {D: "Adrena-Power"}. Lets the Deck Doctor see Energy used by abilities, not just attack costs.
+function energyUses(d){
+  const use = {}, words = { grass: "G", fire: "R", water: "W", lightning: "L", psychic: "P", fighting: "F", darkness: "D", metal: "M", fairy: "Y" };
+  [...(d.abilities || []), ...(d.attacks || []), { name: d.name, effect: d.effect || d.description }].forEach(x => {
+    const t = String(x?.effect || "");
+    for (const m of t.matchAll(/\b(Grass|Fire|Water|Lightning|Psychic|Fighting|Darkness|Metal|Fairy)\s+Energy/gi)) use[words[m[1].toLowerCase()]] ??= x.name || "";
+    for (const m of t.matchAll(/\{([GRWLPFDMY])\}\s*Energy/g)) use[m[1]] ??= x.name || "";
+  });
+  return use;
+}
 async function detailsFor(e){
   const d = await getJSON(`${API}/en/cards/${encodeURIComponent(e.id)}`);
   const code = t => TYPE_CODE[String(t).toLowerCase()] || "C";
   Object.assign(e, { name: d.name || e.name, sup: d.category || "", image: d.image || e.image || "", setName: d.set?.name || e.setName,
-    rar: d.rarity || "", ...(d.category === "Pokemon" ? { stage: d.stage || "", from: d.evolveFrom || "", hp: d.hp || 0,
+    rar: d.rarity || "", use: energyUses(d), ...(d.category === "Pokemon" ? { stage: d.stage || "", from: d.evolveFrom || "", hp: d.hp || 0,
       ty: (d.types || []).map(code), costs: (d.attacks || []).map(a => (a.cost || []).map(code)), ret: d.retreat ?? null } : {}),
     ...(d.category === "Trainer" ? { tt: d.trainerType || "" } : {}), ...(d.category === "Energy" ? { et: d.energyType || "" } : {}) });
   delete e.pend;
@@ -3395,7 +3406,7 @@ let deckRetry = null;
 async function fillDeckDetails(deck){
   let failed = false;
   for (const e of deck.cards){
-    if (!e.pend) continue;
+    if (!e.pend && !(e.id && e.use === undefined)) continue; // (older entries: look up again for the card text)
     try {
       if (e.off){ const c = await findDeckCard({ name: e.name, num: e.num, code: e.code, total: e.total });
         delete e.off; delete e.code; delete e.total;
@@ -3476,7 +3487,12 @@ function deckDoctor(d){
     else add(special ? "warn" : "bad", `No ${TCG_TYPES[c][0]} Energy, but attacks need it.`,
       `${who} need${who.includes(",") ? "" : "s"} ${TCG_TYPES[c][1]} ${TCG_TYPES[c][0]} Energy. Add some Basic ${TCG_TYPES[c][0]} Energy.`);
   });
-  have.forEach(c => { if (attackers.length && !need.has(c)) add("warn", `${TCG_TYPES[c][0]} Energy isn’t used by any attack.`, `None of your Pokémon’s attacks need ${TCG_TYPES[c][0]} Energy (it only pays for ⭐ costs). Swap it for the type your attackers use.`); });
+  const textUse = c => cards.filter(e => e.use?.[c] !== undefined && !e.be).map(e => `${e.name}${e.use[c] ? ` (${e.use[c]})` : ""}`).filter((x, i, a) => a.indexOf(x) === i);
+  have.forEach(c => { const by = textUse(c); if (attackers.length && !need.has(c) && by.length) add("good", `${TCG_TYPES[c][0]} Energy works with ${by.slice(0, 3).join(", ")}.`,
+    `No attack costs ${TCG_TYPES[c][0]} Energy, but ${by.length > 1 ? "these cards’ text uses" : "this card’s text uses"} it. ${cards.some(e => e.sup === "Pokemon" && e.costs?.flat().some(x => x !== "C" && x !== c)) ? `Remember it only pays for ⭐ costs in attacks, so keep enough of your other Energy too.` : ""}`); });
+  [...new Set(cards.flatMap(e => e.sup === "Pokemon" && e.use ? Object.keys(e.use) : []))].forEach(c => { if (!have.has(c) && !need.has(c) && TCG_TYPES[c] && !rainbow.some(e => rainbowTypes(e).includes(c)))
+    add("tip", `${textUse(c).slice(0, 3).join(", ")} can use ${TCG_TYPES[c][0]} Energy, and the deck has none.`, `Its card text does something extra with ${TCG_TYPES[c][1]} ${TCG_TYPES[c][0]} Energy. A few Basic ${TCG_TYPES[c][0]} Energy would turn that on.`); });
+  have.forEach(c => { if (attackers.length && !need.has(c) && !textUse(c).length) add("warn", `${TCG_TYPES[c][0]} Energy isn’t used by any attack.`, `None of your Pokémon’s attacks need ${TCG_TYPES[c][0]} Energy (it only pays for ⭐ costs). Swap it for the type your attackers use.`); });
   const big = Math.max(0, ...attackers.map(e => Math.max(0, ...e.costs.map(x => x.length))));
   const [lo, hi] = big >= 4 ? [12, 15] : big === 3 ? [10, 13] : big === 2 ? [8, 11] : [7, 10];
   if (E && E < lo) add("warn", `${E} Energy may be too few.`, `Your biggest attack costs ${big} Energy; decks like this usually play ${lo}–${hi} Energy so you can attack every turn.`);
@@ -3679,7 +3695,7 @@ document.addEventListener("click", e => {
   updateAddBox();
   loadArtist(activeList());
   allLists().forEach(loadArtist);
-  if (!viewOnly) (state.decks || []).forEach(d => { if (d.cards.some(e => e.pend)) fillDeckDetails(d).then(() => { save(); renderDecks(); }); });
+  if (!viewOnly) (state.decks || []).forEach(d => { if (d.cards.some(e => e.pend || (e.id && e.use === undefined))) fillDeckDetails(d).then(() => { save(); renderDecks(); }); });
 })();
 </script>
 <!-- Back to top: a round button in the bottom-right corner, shown once the page is scrolled down a bit. -->
