@@ -3327,7 +3327,7 @@ function parseDeckLine(line){
   if (nm){ num = nm[1]; total = nm[2] || ""; s = s.slice(0, nm.index).trim();
     const cm = s.match(/\s([A-Z]{2,4}(?:-[A-Z]{2})?|[a-z]{2,4}\d{1,2}(?:\.\d[a-z]?)?)$/);
     if (cm && !/^(EX|GX|V|VMAX|VSTAR)$/.test(cm[1])){ code = cm[1]; s = s.slice(0, cm.index).trim(); } }
-  s = s.replace(/\s+(PH|ACE)$/, "");
+  s = s.replace(/\s+(PH|ACE)$/, "").replace(/\b([Pp])ok[eé]/g, "$1oké"); // "Poke Pad", "Pokemon Fan Club" → "Poké…" (the card database needs the é)
   return s ? { q: Math.max(1, Math.min(60, q)), name: s, num, total, code, line } : null;
 }
 function basicEnergyEntry(p){
@@ -3366,11 +3366,17 @@ function energyUses(d){
   });
   return use;
 }
+// What a Trainer's text does: "s" = finds Pokémon in your deck ("Search your deck for up to 2 Basic Pokémon"), "d" = draws cards.
+function textJobs(d){
+  const t = [d.effect, ...(d.abilities || []).map(a => a.effect)].filter(Boolean).join(" ");
+  return (/search your deck for [^.]*?Pok[eé]mon(?! Tool)/i.test(t) || /look at the top \d+ cards of your deck[^.]*Pok[eé]mon(?! Tool)/i.test(t) ? "s" : "")
+    + (/\bdraw (?:\d+|a|that many|up to \d+) cards?\b|draws? cards until/i.test(t) ? "d" : "");
+}
 async function detailsFor(e){
   const d = await getJSON(`${API}/en/cards/${encodeURIComponent(e.id)}`);
   const code = t => TYPE_CODE[String(t).toLowerCase()] || "C";
   Object.assign(e, { name: d.name || e.name, sup: d.category || "", image: d.image || e.image || "", setName: d.set?.name || e.setName,
-    rar: d.rarity || "", use: energyUses(d), ...(d.category === "Pokemon" ? { stage: d.stage || "", from: d.evolveFrom || "", hp: d.hp || 0,
+    rar: d.rarity || "", use: energyUses(d), fx: textJobs(d), ...(d.category === "Pokemon" ? { stage: d.stage || "", from: d.evolveFrom || "", hp: d.hp || 0,
       ty: (d.types || []).map(code), costs: (d.attacks || []).map(a => (a.cost || []).map(code)), ret: d.retreat ?? null } : {}),
     ...(d.category === "Trainer" ? { tt: d.trainerType || "" } : {}), ...(d.category === "Energy" ? { et: d.energyType || "" } : {}) });
   delete e.pend;
@@ -3406,7 +3412,7 @@ let deckRetry = null;
 async function fillDeckDetails(deck){
   let failed = false;
   for (const e of deck.cards){
-    if (!e.pend && !(e.id && e.use === undefined)) continue; // (older entries: look up again for the card text)
+    if (!e.pend && !(e.id && (e.use === undefined || e.fx === undefined))) continue; // (older entries: look up again for the card text)
     try {
       if (e.off){ const c = await findDeckCard({ name: e.name, num: e.num, code: e.code, total: e.total });
         delete e.off; delete e.code; delete e.total;
@@ -3528,15 +3534,18 @@ function deckDoctor(d){
   const singles = cards.filter(e => isBasicPoke(e) && e.q === 1 && !cards.some(x => x.from && normName(x.from) === normName(e.name)) && prizesOf(e) === 1);
   if (singles.length >= 4) add("warn", `${singles.length} single-copy Basic Pokémon.`, `Lots of one-ofs (${singles.slice(0, 4).map(e => e.name).join(", ")}…) make the deck random. Cut some and play more copies of your main Pokémon.`);
   // Trainer jobs: draw, search, switch, gust, recovery
-  const draw = sum(e => inSet(DRAW_SUP, e)), sup = sum(e => e.tt === "Supporter"), search = sum(e => inSet(SEARCH_ITEMS, e));
+  const finds = e => e.sup === "Trainer" && (inSet(SEARCH_ITEMS, e) || e.fx?.includes("s"));
+  const draw = sum(e => e.tt === "Supporter" && (inSet(DRAW_SUP, e) || /[sd]/.test(e.fx || ""))), sup = sum(e => e.tt === "Supporter"), search = sum(finds);
+  const searchNames = [...new Set(cards.filter(finds).map(e => e.name))];
   const sw = sum(e => inSet(SWITCHES, e)), gust = sum(e => inSet(GUSTS, e)), rec = sum(e => inSet(RECOVERY, e));
   const stad = sum(e => e.tt === "Stadium"), tools = sum(e => e.tt === "Pokémon Tool" || e.tt === "Tool");
   if (N >= 40){
     if (sup < 6) add("warn", `Only ${sup} Supporter${sup === 1 ? "" : "s"}.`, "You can play one Supporter per turn, so you want one in hand most turns: 8–12 is typical. Draw Supporters like Professor’s Research, Iono or Lillie’s Determination refill your hand.");
     else if (draw < 6) add("warn", `${draw} draw/search Supporters.`, "Aim for about 8: e.g. 4 Professor’s Research + 3–4 Iono (or Judge / Lillie’s Determination / Arven).");
     else add("good", `${sup} Supporters (${draw} draw or search).`, "");
-    if (search < 4) add("warn", `Only ${search} Pokémon-search Item${search === 1 ? "" : "s"}.`, "Items like Nest Ball, Ultra Ball, Buddy-Buddy Poffin or Level Ball find the Pokémon you need. Most decks play 6–8.");
-    else add("good", `${search} search Items.`, "");
+    const found = searchNames.length ? ` Counted: ${searchNames.join(", ")}.` : "";
+    if (search < 4) add("warn", `Only ${search} card${search === 1 ? "" : "s"} that find Pokémon.`, "Cards like Nest Ball, Ultra Ball, Buddy-Buddy Poffin, Poké Pad or Pokémon Fan Club find the Pokémon you need. Most decks play 6–8." + found);
+    else add(search < 6 ? "tip" : "good", `${search} cards that find Pokémon.`, (search < 6 ? "Most decks play 6–8." : "") + found);
     const heavy = cards.filter(e => e.sup === "Pokemon" && (e.ret ?? 0) >= 2).length;
     if (!sw) add("warn", "No way to switch your Active Pokémon.", `Add 2–3 Switch (or Escape Rope / Switch Cart). Without them, a Pokémon that’s Asleep, Paralyzed or ${heavy ? "has a big Retreat Cost" : "the wrong attacker"} gets stuck.`);
     if (!gust) add("tip", "Nothing to pull your opponent’s Benched Pokémon up.", "1–2 Boss’s Orders (or Counter Catcher / Prime Catcher) lets you knock out the Pokémon you choose, often to win the game.");
@@ -3695,7 +3704,7 @@ document.addEventListener("click", e => {
   updateAddBox();
   loadArtist(activeList());
   allLists().forEach(loadArtist);
-  if (!viewOnly) (state.decks || []).forEach(d => { if (d.cards.some(e => e.pend || (e.id && e.use === undefined))) fillDeckDetails(d).then(() => { save(); renderDecks(); }); });
+  if (!viewOnly) (state.decks || []).forEach(d => { if (d.cards.some(e => e.pend || (e.id && (e.use === undefined || e.fx === undefined)))) fillDeckDetails(d).then(() => { save(); renderDecks(); }); });
 })();
 </script>
 <!-- Back to top: a round button in the bottom-right corner, shown once the page is scrolled down a bit. -->
