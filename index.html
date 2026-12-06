@@ -3454,8 +3454,8 @@ function deckDoctor(d){
   if (pend) add("tip", `${pend} card${pend > 1 ? "s" : ""} still being looked up.`, "The checks below get more accurate once every card is identified.");
   // Basics and opening hands
   const mull = stats.mull;
-  if (B < 7) add("bad", `Only ${B} Basic Pokémon: you’ll mulligan ${pct(mull)} of the time.`, "With no Basic in your opening 7 cards you must reshuffle and your opponent draws extra. Aim for 10–14 Basics, or add Nest Ball / Buddy-Buddy Poffin to find them.");
-  else if (B < 10) add("warn", `${B} Basic Pokémon: about ${pct(mull)} chance of a mulligan.`, "Most good decks run 10 or more Basics (mulligan around 12% or less).");
+  if (B < 7) add("bad", `Only ${B} Basic Pokémon: you’ll mulligan ${pct(mull)} of the time.`, "With no Basic in your opening 7 cards you show your hand, reshuffle and draw again, and your opponent draws 1 extra card each time. Aim for 10–15 Basics.");
+  else if (B < 10) add("warn", `${B} Basic Pokémon: about ${pct(mull)} chance of a mulligan.`, `A mulligan isn’t a loss: you show your hand, shuffle and draw 7 new cards, but your opponent gets to draw 1 extra card each time. Every Basic you add helps: in a 60-card deck, 10 Basics ≈ ${pct(1 - chanceAny(60, 10, 7))} mulligans, 12 ≈ ${pct(1 - chanceAny(60, 12, 7))}, 15 ≈ ${pct(1 - chanceAny(60, 15, 7))}. Nest Ball and Buddy-Buddy Poffin don’t help with the opening hand, but they find Basics after that.`);
   else add("good", `${B} Basic Pokémon: ${pct(1 - mull)} of opening hands have one.`, "");
   // Mix of Pokémon / Trainers / Energy
   if (P > 22) add("warn", `${P} Pokémon is a lot.`, "Too many Pokémon leaves little room for Trainers that draw and search. Most decks play 12–20.");
