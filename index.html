@@ -539,6 +539,10 @@ dialog.dexdlg h3{margin:0}
 .doctor{border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;margin:0 0 1.5rem;background:color-mix(in srgb,var(--gold) 6%,var(--page))}
 .dd-head{display:flex;gap:.9rem;align-items:center}
 .dd-head h3{font:800 1.25rem/1.1 var(--display);margin:0}
+.dd-toggle{margin-left:auto;align-self:flex-start;flex:none;width:2.2rem;height:2.2rem;border:1px solid var(--line);border-radius:10px;background:var(--page);color:var(--ink);font:700 1.3rem/1 inherit;cursor:pointer}
+.dd-toggle:hover{background:var(--line)}
+.doctor.min .dd-odds,.doctor.min .dd-list,.doctor.min .dd-muted,.doctor.min .dd-games{display:none}
+.doctor.min .dd-meters{margin-bottom:0}
 .dd-head p{margin:.15rem 0 0;color:var(--muted);font-size:.9rem}
 .dd-grade{flex:none;width:3.2rem;height:3.2rem;border-radius:12px;display:grid;place-items:center;font:800 1.9rem/1 var(--display);color:#fff;background:var(--muted)}
 .dd-grade.g-A{background:#2E8B57}.dd-grade.g-B{background:#5E9E2F}.dd-grade.g-C{background:#C98A10}.dd-grade.g-D{background:#D06A1E}.dd-grade.g-F{background:var(--danger)}
@@ -556,6 +560,37 @@ dialog.dexdlg h3{margin:0}
 .dd-list b{display:block}
 .dd-list span{display:block;color:var(--muted);font-size:.88rem}
 .dd-bad i{background:var(--danger)} .dd-warn i{background:#C98A10} .dd-good i{background:#2E8B57} .dd-tip i{background:none;font-size:1.05rem}
+.dd-fb{display:flex!important;flex-wrap:wrap;gap:.35rem;margin-top:.35rem}
+.dd-fb button{font:600 .8rem/1.2 inherit;padding:.25rem .6rem;border:1px solid var(--line);border-radius:99px;background:var(--page);color:var(--muted);cursor:pointer}
+.dd-fb button:hover{background:var(--line);color:var(--ink)}
+.dd-fb .dd-fix{color:var(--ink);border-color:color-mix(in srgb,var(--gold) 55%,var(--line));background:color-mix(in srgb,var(--gold) 14%,var(--page))}
+.dd-fb button:disabled{opacity:.5;cursor:wait}
+.dd-fromgames b::after{content:"from your games";margin-left:.45rem;padding:.05rem .4rem;border-radius:6px;font:700 .68rem/1.4 inherit;vertical-align:.1em;background:color-mix(in srgb,var(--gold) 25%,transparent)}
+.dd-muted{margin-top:.8rem;font-size:.9rem}
+.dd-muted summary{cursor:pointer;color:var(--muted)}
+.dd-muted .dd-list{margin-top:.5rem;opacity:.75}
+.dd-games{margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--line)}
+.dd-games-head{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem}
+.dd-games-head h4{margin:0;font:800 1.05rem var(--display)}
+.dd-games-head .btn{margin-left:auto}
+.dd-record{color:var(--muted);font-size:.9rem}
+.dd-gsum{font-size:.88rem;margin:.5rem 0 .3rem}
+.dd-glist{list-style:none;margin:.4rem 0 0;padding:0;display:grid;gap:.25rem;font-size:.86rem}
+.dd-glist li{display:flex;align-items:center;gap:.5rem}
+.dd-glist b{flex:none;width:3rem;text-align:center;border-radius:6px;font-size:.78rem;padding:.05rem 0;color:#fff;background:var(--danger)}
+.dd-glist b.won{background:#2E8B57}
+.dd-glist span{flex:1;color:var(--muted)}
+.dd-glist button{border:0;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:0 .3rem}
+.dg-res{display:flex;gap:.5rem;margin:.4rem 0 .6rem}
+.dg-res label{flex:1}
+.dg-res input{position:absolute;opacity:0}
+.dg-res span{display:block;text-align:center;padding:.55rem;border:2px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer}
+.dg-res input:checked+span{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 15%,var(--page))}
+.dg-res input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.dg-why{display:grid;gap:.35rem;margin:.3rem 0 .8rem}
+.dg-why label{display:flex;gap:.5rem;align-items:center;font-size:.92rem}
+.dg-vs{display:grid;gap:.25rem;font-size:.9rem}
+.dg-vs input{padding:.45rem .6rem;border-radius:8px;border:1px solid var(--line);background:var(--page);color:var(--ink)}
 .deck-h{font:800 1.15rem var(--display);margin:1.2rem 0 .6rem}
 .deck-h small{color:var(--muted);font-weight:700}
 .deck-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:1rem .8rem}
@@ -699,6 +734,12 @@ dialog.dexdlg h3{margin:0}
   <textarea id="deckText" rows="12" spellcheck="false" placeholder="4 Charmander 26/197&#10;2 Charizard ex OBF 125&#10;4 Rare Candy&#10;10 Fire Energy"></textarea>
   <p class="hint" id="deckPasteMsg" role="status"></p>
   <div class="deckpaste-btns"><button class="btn" id="deckPasteGo">Add to deck</button><button class="btn light-dark" onclick="this.closest('dialog').close()">Cancel</button></div></dialog>
+<dialog id="deckGameDlg" class="share deckgame" aria-labelledby="dgTitle"><h3 id="dgTitle">How did the <span id="dgDeck"></span> deck do?</h3>
+  <div class="dg-res"><label><input type="radio" name="dgRes" value="1" checked><span>🏆 Won</span></label><label><input type="radio" name="dgRes" value="0"><span>Lost</span></label></div>
+  <p class="hint">What went wrong? Tick anything that happened, even in a win.</p>
+  <div id="dgWhy" class="dg-why"></div>
+  <label class="dg-vs">Against <small>(optional)</small><input id="dgVs" type="text" maxlength="40" placeholder="e.g. Charizard ex"></label>
+  <div class="deckpaste-btns"><button class="btn" id="dgSave">Save game</button><button class="btn light-dark" onclick="this.closest('dialog').close()">Cancel</button></div></dialog>
 <dialog id="zoomDlg"><img id="zoomImg" alt=""><button class="btn" id="zoomClose">Close</button></dialog>
 
 <script>
@@ -2248,7 +2289,7 @@ $("zoomClose").addEventListener("click", () => $("zoomDlg").close());
 $("zoomDlg").addEventListener("click", e => { if (e.target === $("zoomDlg")) $("zoomDlg").close(); });
 
 // What a backup holds (the Backup file and the cloud backup use the same format).
-const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), waifus: state.waifus.length ? state.waifus.map(w => ({ name: w.name, lang: w.lang })) : undefined, waifuAuto: state.waifuAuto.length ? state.waifuAuto : undefined, versions: state.versions, extraVers: Object.keys(state.extraVers).length ? state.extraVers : undefined, seeded: state.seeded, dex: state.dex, decks: state.decks?.length ? state.decks.map(d => ({ name: d.name, cards: d.cards.map(({ off, ...e }) => e) })) : undefined, owned: state.owned });
+const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), waifus: state.waifus.length ? state.waifus.map(w => ({ name: w.name, lang: w.lang })) : undefined, waifuAuto: state.waifuAuto.length ? state.waifuAuto : undefined, versions: state.versions, extraVers: Object.keys(state.extraVers).length ? state.extraVers : undefined, seeded: state.seeded, dex: state.dex, decks: state.decks?.length ? state.decks.map(d => ({ name: d.name, cards: d.cards.map(({ off, ...e }) => e), fb: d.fb && Object.keys(d.fb).length ? d.fb : undefined, games: d.games?.length ? d.games : undefined })) : undefined, owned: state.owned });
 function applyBackup(d){
   if (!Array.isArray(d?.artists) || !d.owned || typeof d.owned !== "object") throw new Error("not a backup");
   state.artists = d.artists.map(a => ({ name: a.name, lang: a.lang || "en" }));
@@ -3451,87 +3492,149 @@ const RAINBOW_E = { luminousenergy: "GRWLPFDMYN", rainbowenergy: "GRWLPFDMYN", l
   auroraenergy: "GRWLPFDMYN", multienergy: "GRWLPFDMYN", neoupperenergy: "GRWLPFDMYN", reversalenergy: "GRWLPFDMYN", spiralenergy: "GRWLPFDMYN",
   blendenergygrpd: "GRPD", blendenergywlfm: "WLFM", unitenergygrw: "GRW", unitenergylpm: "LPM", unitenergyfdy: "FDY" };
 const rainbowTypes = e => RAINBOW_E[normName(e.name)] || "";
+// What can go wrong in a game (ticked in "Log a game"). [key, question label, short label]
+const GAME_WHY = [
+  ["mull", "No Basic Pokémon to start (mulligans)", "Mulligans"],
+  ["brick", "Ran out of cards / nothing to play", "Ran out of cards"],
+  ["setup", "Couldn’t find or evolve my Pokémon", "Slow setup"],
+  ["energy", "Not enough Energy (or the wrong type)", "Too little Energy"],
+  ["flood", "Drew too much Energy", "Too much Energy"],
+  ["stuck", "Got stuck in the Active Spot", "Stuck Active"],
+  ["attackers", "Ran out of Pokémon to attack with", "Out of attackers"],
+  ["slow", "Couldn’t knock out the Pokémon I needed", "Couldn’t knock out"]];
+const GAME_LABEL = Object.fromEntries(GAME_WHY.map(([k, l, s]) => [k, { l, s }]));
+const GAME_WINDOW = 10; // only the last 10 games steer the advice, so old problems fade once they're fixed
+const GAME_HIT = 2;     // a problem has to happen in 2 games before the Doctor changes its targets
+function gameSignals(d){
+  const g = (d.games || []).slice(-GAME_WINDOW), c = { n: g.length };
+  GAME_WHY.forEach(([k]) => c[k] = g.filter(x => x.r?.includes(k)).length);
+  return c;
+}
+const DOC_RANK = { bad: 0, warn: 1, tip: 2, good: 3 };
+// Each piece of advice: {lvl, t: title, x: explanation, id (stable, for "On purpose"/"Not helpful"), rule (a game rule: can't be set aside),
+//   g (the game problem it answers), fix: {l: button label, ops: [{name, n} | {be: type code, n} | {name, setq}]}}.
 function deckDoctor(d){
-  const cards = d.cards, N = deckCount(d), out = [], add = (lvl, t, x = "") => out.push({ lvl, t, x });
+  const cards = d.cards, N = deckCount(d), out = [], add = (lvl, t, x = "", id = "", o = {}) => { if (!id || !out.some(e => e.id === id)) out.push({ lvl, t, x, id, ...o }); };
   const sum = f => cards.filter(f).reduce((s, e) => s + e.q, 0);
   const P = sum(e => e.sup === "Pokemon"), T = sum(e => e.sup === "Trainer"), E = sum(e => e.sup === "Energy");
   const B = sum(isBasicPoke), pend = sum(e => e.pend && !e.unk), unk = sum(e => e.unk);
   const stats = { N, P, T, E, B, mull: B ? 1 - chanceAny(N || 60, B, 7) : 1 };
-  if (!N) return { stats, out, grade: null };
+  const G = gameSignals(d), hit = k => G[k] >= GAME_HIT;
+  const because = k => hit(k) ? ` Target raised for this deck: you ticked “${GAME_LABEL[k].l}” in ${G[k]} of your last ${G.n} games.` : "";
+  if (!N) return { stats, out, live: [], muted: [], grade: null, games: G };
+  // Helpers for the one-tap fixes
+  const nameQ = n => sum(e => !e.be && normName(e.name) === normName(n));
+  const fill = (names, n) => { const ops = []; for (const nm of names){ if (n <= 0) break; const k = Math.min(n, 4 - nameQ(nm)); if (k > 0){ ops.push({ name: nm, n: k }); n -= k; } } return ops; };
+  const fix = (ops, l) => ops.length ? { ops, l: l || ops.map(o => `${o.n > 0 ? "Add" : "Take out"} ${Math.abs(o.n)} ${o.be ? `${TCG_TYPES[o.be][0]} Energy` : o.name}`).join(", ") } : null;
+  const beQ = c => sum(e => e.be === c);
+  const bigE = () => cards.filter(e => e.be).sort((a, b) => b.q - a.q)[0]?.be;
+  const isRoot = e => cards.some(x => x.from && normName(x.from) === normName(e.name));
+  const basicFix = need => { // one more copy of the most important Basics (ones that evolve or are ex first), up to 4 each
+    const all = [...new Map(cards.filter(isBasicPoke).map(e => [normName(e.name), e])).values()].sort((a, b) => nameQ(b.name) - nameQ(a.name));
+    const key = all.filter(e => isRoot(e) || prizesOf(e) > 1), cand = key.length ? key : all.filter(e => nameQ(e.name) > 1); // never pad out one-of fillers
+    const ops = [];
+    for (let round = 0; round < 4 && need > 0; round++) for (const e of cand){
+      if (need <= 0) break; const o = ops.find(x => x.name === e.name);
+      if (nameQ(e.name) + (o?.n || 0) >= 4) continue;
+      o ? o.n++ : ops.push({ name: e.name, n: 1 }); need--; }
+    return fix(ops);
+  };
   // Size and copies
-  if (N !== 60) add(N > 60 ? "bad" : "warn", N > 60 ? `Too many cards: ${N}. Take out ${N - 60}.` : `${N} of 60 cards. Add ${60 - N} more.`,
-    "A deck for a real game has exactly 60 cards." + (N < 60 ? " Until it’s full, the advice below is a preview." : ""));
-  const byName = {}; cards.forEach(e => { if (e.be) return; const k = normName(e.name); byName[k] = (byName[k] || 0) + e.q; });
-  Object.entries(byName).filter(([, q]) => q > 4).forEach(([k]) => { const e = cards.find(x => normName(x.name) === k);
-    add("bad", `More than 4 copies of ${e.name}.`, "You may have at most 4 cards with the same name (only Basic Energy can go above 4)."); });
-  const aces = sum(isAce); if (aces > 1) add("bad", `${aces} ACE SPEC cards.`, "Only 1 ACE SPEC card is allowed in a deck. Keep your best one.");
-  const rad = sum(e => /^radiant\s/i.test(e.name)); if (rad > 1) add("bad", `${rad} Radiant Pokémon.`, "Only 1 Radiant Pokémon is allowed in a deck.");
-  if (unk) add("warn", `${unk} card${unk > 1 ? "s" : ""} not identified.`, "Check the spelling under “Not identified yet” below: remove it and add it again (the number from the bottom of the card helps).");
-  if (pend) add("tip", `${pend} card${pend > 1 ? "s" : ""} still being looked up.`, "The checks below get more accurate once every card is identified.");
-  // Basics and opening hands
-  const mull = stats.mull;
-  if (B < 7) add("bad", `Only ${B} Basic Pokémon: you’ll mulligan ${pct(mull)} of the time.`, "With no Basic in your opening 7 cards you show your hand, reshuffle and draw again, and your opponent draws 1 extra card each time. Aim for 10–15 Basics.");
-  else if (B < 10) add("warn", `${B} Basic Pokémon: about ${pct(mull)} chance of a mulligan.`, `A mulligan isn’t a loss: you show your hand, shuffle and draw 7 new cards, but your opponent gets to draw 1 extra card each time. Every Basic you add helps: in a 60-card deck, 10 Basics ≈ ${pct(1 - chanceAny(60, 10, 7))} mulligans, 12 ≈ ${pct(1 - chanceAny(60, 12, 7))}, 15 ≈ ${pct(1 - chanceAny(60, 15, 7))}. Nest Ball and Buddy-Buddy Poffin don’t help with the opening hand, but they find Basics after that.`);
-  else add("good", `${B} Basic Pokémon: ${pct(1 - mull)} of opening hands have one.`, "");
-  // Mix of Pokémon / Trainers / Energy
-  if (P > 22) add("warn", `${P} Pokémon is a lot.`, "Too many Pokémon leaves little room for Trainers that draw and search. Most decks play 12–20.");
-  else if (P && P < 10) add("warn", `Only ${P} Pokémon.`, "You might run out of attackers. Most decks play 12–20.");
-  if (T < 26 && N >= 40) add("warn", `Only ${T} Trainers: add more.`, "Trainers are what make a deck consistent (drawing, searching, switching). Most decks play 30–38. Replace extra Pokémon or Energy with Trainers.");
-  else if (T >= 26) add("good", `${T} Trainers.`, "");
-  // Energy: types the attacks need vs. what the deck has
+  const singles = cards.filter(e => isBasicPoke(e) && e.q === 1 && !isRoot(e) && prizesOf(e) === 1);
   const attackers = cards.filter(e => e.sup === "Pokemon" && e.costs?.length);
+  const big = Math.max(0, ...attackers.map(e => Math.max(0, ...e.costs.map(x => x.length))));
+  let [lo, hi] = big >= 4 ? [12, 15] : big === 3 ? [10, 13] : big === 2 ? [8, 11] : [7, 10];
   const need = new Set(attackers.flatMap(e => e.costs.flat()).filter(c => c !== "C"));
   const have = new Set(cards.filter(e => e.be).map(e => e.be)), special = sum(e => e.sup === "Energy" && !e.be);
+  const needQ = {}; attackers.forEach(e => e.costs.flat().forEach(c => { if (c !== "C") needQ[c] = (needQ[c] || 0) + e.q; }));
+  const topNeed = [...have].filter(c => need.has(c)).sort((a, b) => needQ[b] - needQ[a])[0];
+  const eShift = (hit("energy") ? 2 : 0) - (hit("flood") ? 2 : 0); lo += eShift; hi += eShift;
+  if (N !== 60){
+    let f = null;
+    if (N > 60){ const k = N - 60, be = bigE();
+      if (be && E - lo >= 1) f = fix([{ be, n: -Math.min(k, E - lo, beQ(be)) }]);
+      else if (singles.length) f = fix(singles.slice(0, k).map(e => ({ name: e.name, n: -1 }))); }
+    else if (N >= 40){ const k = 60 - N, mainE = topNeed || bigE();
+      if (E < lo && mainE) f = fix([{ be: mainE, n: Math.min(k, lo - E) }]);
+      else if (B < 10) f = basicFix(Math.min(k, 10 - B)); }
+    add(N > 60 ? "bad" : "warn", N > 60 ? `Too many cards: ${N}. Take out ${N - 60}.` : `${N} of 60 cards. Add ${60 - N} more.`,
+      "A deck for a real game has exactly 60 cards." + (N < 60 ? " Until it’s full, the advice below is a preview." : ""), "size", { rule: 1, fix: f });
+  }
+  const byName = {}; cards.forEach(e => { if (e.be) return; const k = normName(e.name); byName[k] = (byName[k] || 0) + e.q; });
+  Object.entries(byName).filter(([, q]) => q > 4).forEach(([k]) => { const e = cards.find(x => normName(x.name) === k);
+    add("bad", `More than 4 copies of ${e.name}.`, "You may have at most 4 cards with the same name (only Basic Energy can go above 4).", "copies:" + k, { rule: 1, fix: fix([{ name: e.name, setq: 4 }], `Cut to 4 ${e.name}`) }); });
+  const aces = sum(isAce); if (aces > 1) add("bad", `${aces} ACE SPEC cards.`, "Only 1 ACE SPEC card is allowed in a deck. Keep your best one.", "ace", { rule: 1 });
+  const rad = sum(e => /^radiant\s/i.test(e.name)); if (rad > 1) add("bad", `${rad} Radiant Pokémon.`, "Only 1 Radiant Pokémon is allowed in a deck.", "radiant", { rule: 1 });
+  if (unk) add("warn", `${unk} card${unk > 1 ? "s" : ""} not identified.`, "Check the spelling under “Not identified yet” below: remove it and add it again (the number from the bottom of the card helps).", "unk", { rule: 1 });
+  if (pend) add("tip", `${pend} card${pend > 1 ? "s" : ""} still being looked up.`, "The checks below get more accurate once every card is identified.", "pend", { rule: 1 });
+  // Basics and opening hands
+  const mull = stats.mull, bTarget = 10 + (hit("mull") ? 2 : 0);
+  if (B < 7) add("bad", `Only ${B} Basic Pokémon: you’ll mulligan ${pct(mull)} of the time.`, "With no Basic in your opening 7 cards you show your hand, reshuffle and draw again, and your opponent draws 1 extra card each time. Aim for 10–15 Basics." + because("mull"), "basics", { g: "mull", fix: basicFix(bTarget - B) });
+  else if (B < bTarget) add("warn", `${B} Basic Pokémon: about ${pct(mull)} chance of a mulligan.`, `A mulligan isn’t a loss: you show your hand, shuffle and draw 7 new cards, but your opponent gets to draw 1 extra card each time. Every Basic you add helps: in a 60-card deck, 10 Basics ≈ ${pct(1 - chanceAny(60, 10, 7))} mulligans, 12 ≈ ${pct(1 - chanceAny(60, 12, 7))}, 15 ≈ ${pct(1 - chanceAny(60, 15, 7))}. Nest Ball and Buddy-Buddy Poffin don’t help with the opening hand, but they find Basics after that.` + because("mull"), "basics", { g: "mull", fix: basicFix(bTarget - B) });
+  else add("good", `${B} Basic Pokémon: ${pct(1 - mull)} of opening hands have one.`, "", "basics", { g: "mull" });
+  // Mix of Pokémon / Trainers / Energy
+  if (P > 22) add("warn", `${P} Pokémon is a lot.`, "Too many Pokémon leaves little room for Trainers that draw and search. Most decks play 12–20.", "poke-many");
+  else if (P && P < 10) add("warn", `Only ${P} Pokémon.`, "You might run out of attackers. Most decks play 12–20.", "poke-few", { g: "attackers" });
+  if (T < 26 && N >= 40) add("warn", `Only ${T} Trainers: add more.`, "Trainers are what make a deck consistent (drawing, searching, switching). Most decks play 30–38. Replace extra Pokémon or Energy with Trainers.", "trainers");
+  else if (T >= 26) add("good", `${T} Trainers.`, "", "trainers");
+  // Energy: types the attacks need vs. what the deck has
   const rainbow = cards.filter(e => e.sup === "Energy" && !e.be && rainbowTypes(e));
+  const textUse = c => cards.filter(e => e.use?.[c] !== undefined && !e.be).map(e => `${e.name}${e.use[c] ? ` (${e.use[c]})` : ""}`).filter((x, i, a) => a.indexOf(x) === i);
+  const unused = [...have].filter(c => attackers.length && !need.has(c) && !textUse(c).length);
   need.forEach(c => {
     if (have.has(c)) return;
     const who = attackers.filter(e => e.costs.flat().includes(c)).map(e => e.name).filter((n, i, a) => a.indexOf(n) === i).slice(0, 4).join(", ");
     const cover = rainbow.filter(e => rainbowTypes(e).includes(c)), n = cover.reduce((s, e) => s + e.q, 0);
+    const u = unused[0], swap = u ? fix([{ be: u, n: -beQ(u) }, { be: c, n: beQ(u) }], `Swap the ${beQ(u)} ${TCG_TYPES[u][0]} Energy for ${TCG_TYPES[c][0]}`) : null;
     if (n) add(n >= 4 ? "tip" : "warn", `Only ${n} ${cover.map(e => e.name).filter((x, i, a) => a.indexOf(x) === i).join(" / ")} can pay for ${TCG_TYPES[c][0]}.`,
-      `${cover[0].name} counts as any type, so ${who} can attack with it. But with just ${n}, ${who} can only attack when you happen to draw ${n > 1 ? "one" : "it"}. Adding a few Basic ${TCG_TYPES[c][0]} Energy makes it reliable.`);
+      `${cover[0].name} counts as any type, so ${who} can attack with it. But with just ${n}, ${who} can only attack when you happen to draw ${n > 1 ? "one" : "it"}. Adding a few Basic ${TCG_TYPES[c][0]} Energy makes it reliable.`, "erainbow:" + c, { g: "energy", fix: swap || fix([{ be: c, n: 3 }]) });
     else add(special ? "warn" : "bad", `No ${TCG_TYPES[c][0]} Energy, but attacks need it.`,
-      `${who} need${who.includes(",") ? "" : "s"} ${TCG_TYPES[c][1]} ${TCG_TYPES[c][0]} Energy. Add some Basic ${TCG_TYPES[c][0]} Energy.`);
+      `${who} need${who.includes(",") ? "" : "s"} ${TCG_TYPES[c][1]} ${TCG_TYPES[c][0]} Energy. Add some Basic ${TCG_TYPES[c][0]} Energy.`, "etype:" + c, { g: "energy", fix: swap || fix([{ be: c, n: 4 }]) });
   });
-  const textUse = c => cards.filter(e => e.use?.[c] !== undefined && !e.be).map(e => `${e.name}${e.use[c] ? ` (${e.use[c]})` : ""}`).filter((x, i, a) => a.indexOf(x) === i);
   have.forEach(c => { const by = textUse(c); if (attackers.length && !need.has(c) && by.length) add("good", `${TCG_TYPES[c][0]} Energy works with ${by.slice(0, 3).join(", ")}.`,
-    `No attack costs ${TCG_TYPES[c][0]} Energy, but ${by.length > 1 ? "these cards’ text uses" : "this card’s text uses"} it. ${cards.some(e => e.sup === "Pokemon" && e.costs?.flat().some(x => x !== "C" && x !== c)) ? `Remember it only pays for ⭐ costs in attacks, so keep enough of your other Energy too.` : ""}`); });
+    `No attack costs ${TCG_TYPES[c][0]} Energy, but ${by.length > 1 ? "these cards’ text uses" : "this card’s text uses"} it. ${cards.some(e => e.sup === "Pokemon" && e.costs?.flat().some(x => x !== "C" && x !== c)) ? `Remember it only pays for ⭐ costs in attacks, so keep enough of your other Energy too.` : ""}`, "etext:" + c); });
   [...new Set(cards.flatMap(e => e.sup === "Pokemon" && e.use ? Object.keys(e.use) : []))].forEach(c => { if (!have.has(c) && !need.has(c) && TCG_TYPES[c] && !rainbow.some(e => rainbowTypes(e).includes(c)))
-    add("tip", `${textUse(c).slice(0, 3).join(", ")} can use ${TCG_TYPES[c][0]} Energy, and the deck has none.`, `Its card text does something extra with ${TCG_TYPES[c][1]} ${TCG_TYPES[c][0]} Energy. A few Basic ${TCG_TYPES[c][0]} Energy would turn that on.`); });
-  have.forEach(c => { if (attackers.length && !need.has(c) && !textUse(c).length) add("warn", `${TCG_TYPES[c][0]} Energy isn’t used by any attack.`, `None of your Pokémon’s attacks need ${TCG_TYPES[c][0]} Energy (it only pays for ⭐ costs). Swap it for the type your attackers use.`); });
-  const big = Math.max(0, ...attackers.map(e => Math.max(0, ...e.costs.map(x => x.length))));
-  const [lo, hi] = big >= 4 ? [12, 15] : big === 3 ? [10, 13] : big === 2 ? [8, 11] : [7, 10];
-  if (E && E < lo) add("warn", `${E} Energy may be too few.`, `Your biggest attack costs ${big} Energy; decks like this usually play ${lo}–${hi} Energy so you can attack every turn.`);
-  else if (E > hi + 1) add("warn", `${E} Energy may be too many.`, `Your biggest attack costs ${big} Energy; ${lo}–${hi} is usually enough. Extra Energy cards are dead draws: swap a few for Trainers.`);
-  else if (E && attackers.length) add("good", `${E} Energy fits your attacks (up to ${big} Energy).`, "");
-  if (!E && N >= 40) add("bad", "No Energy cards.", "Your Pokémon can’t attack without Energy.");
+    add("tip", `${textUse(c).slice(0, 3).join(", ")} can use ${TCG_TYPES[c][0]} Energy, and the deck has none.`, `Its card text does something extra with ${TCG_TYPES[c][1]} ${TCG_TYPES[c][0]} Energy. A few Basic ${TCG_TYPES[c][0]} Energy would turn that on.`, "euse:" + c, { fix: fix([{ be: c, n: 3 }]) }); });
+  unused.forEach(c => {
+    add("warn", `${TCG_TYPES[c][0]} Energy isn’t used by any attack.`, `None of your Pokémon’s attacks need ${TCG_TYPES[c][0]} Energy (it only pays for ⭐ costs). Swap it for the type your attackers use.`, "eunused:" + c,
+      { fix: topNeed ? fix([{ be: c, n: -beQ(c) }, { be: topNeed, n: beQ(c) }], `Change the ${beQ(c)} ${TCG_TYPES[c][0]} Energy to ${TCG_TYPES[topNeed][0]}`) : null }); });
+  const eWhy = hit("energy") && !hit("flood") ? because("energy") : hit("flood") && !hit("energy") ? because("flood").replace("raised", "lowered") : "";
+  const addE = topNeed || bigE();
+  if (E && E < lo) add("warn", `${E} Energy may be too few.`, `Your biggest attack costs ${big} Energy; decks like this usually play ${lo}–${hi} Energy so you can attack every turn.` + eWhy, "ecount-low", { g: "energy", fix: addE ? fix([{ be: addE, n: lo - E }]) : null });
+  else if (E > hi + 1){ const be = bigE(); add("warn", `${E} Energy may be too many.`, `Your biggest attack costs ${big} Energy; ${lo}–${hi} is usually enough. Extra Energy cards are dead draws: swap a few for Trainers.` + eWhy, "ecount-high", { g: "flood", fix: be ? fix([{ be, n: -Math.min(beQ(be), E - hi) }]) : null }); }
+  else if (E && attackers.length) add("good", `${E} Energy fits your attacks (up to ${big} Energy).`, eWhy.trim(), "ecount", { g: hit("energy") ? "energy" : "flood" });
+  if (!E && N >= 40) add("bad", "No Energy cards.", "Your Pokémon can’t attack without Energy.", "noenergy", { fix: [...need][0] ? fix([{ be: [...need][0], n: lo }]) : null });
   // Evolution lines
   const qOf = name => sum(e => e.sup === "Pokemon" && normName(e.name) === normName(name));
   const candy = sum(e => normName(e.name) === "rarecandy");
   const evos = cards.filter(e => e.sup === "Pokemon" && e.from);
   const seen = new Set();
   evos.forEach(e => {
-    if (seen.has(normName(e.name))) return; seen.add(normName(e.name));
+    const id = normName(e.name); if (seen.has(id)) return; seen.add(id);
     const n = qOf(e.name), pre = qOf(e.from), stage2 = /stage ?2/i.test(e.stage || "");
     const basicName = stage2 ? cards.find(x => normName(x.name) === normName(e.from))?.from : e.from;
     if (!pre && !(stage2 && candy && basicName && qOf(basicName)))
-      add("bad", `${e.name} evolves from ${e.from}, but the deck has no ${e.from}.`, stage2 && !candy ? `Add ${e.from}, or Rare Candy to jump straight from ${basicName || "the Basic"}.` : `Add ${Math.max(2, n)} ${e.from}.`);
+      add("bad", `${e.name} evolves from ${e.from}, but the deck has no ${e.from}.`, stage2 && !candy ? `Add ${e.from}, or Rare Candy to jump straight from ${basicName || "the Basic"}.` : `Add ${Math.max(2, n)} ${e.from}.`,
+        "evo-pre:" + id, { g: "setup", fix: fix([{ name: e.from, n: Math.min(4, Math.max(2, n)) }]) });
     if (stage2){
       const b = basicName ? qOf(basicName) : 0;
-      if (basicName && !b) add("bad", `No ${basicName} to start the ${e.name} line.`, `Add 3–4 ${basicName}.`);
-      else if (b && b < Math.min(4, n + 1)) add("warn", `${e.name} line: only ${b} ${basicName}.`, `Stage 2 lines work best as 4 ${basicName} – 3 ${e.from} – 3 ${e.name} (or 4-2-3 with Rare Candy). With ${b} ${basicName}, you’ll often never get one into play. Odds of a ${basicName} in your opening hand: ${pct(chanceAny(N || 60, b, 7))}.`);
-      if (!candy) add("warn", `${e.name} is a Stage 2 but there’s no Rare Candy.`, "Rare Candy lets a Basic evolve straight to its Stage 2 (skipping Stage 1). Stage 2 decks usually play 3–4.");
-      else if (candy < 3 && n >= 2) add("tip", `Only ${candy} Rare Candy.`, "Most Stage 2 decks play 3–4 so they evolve on turn 2.");
-    } else if (pre && pre < n) add("warn", `More ${e.name} (${n}) than ${e.from} (${pre}).`, `You can only evolve what you have in play. Play at least as many ${e.from} as ${e.name}, ideally one more.`);
+      if (basicName && !b) add("bad", `No ${basicName} to start the ${e.name} line.`, `Add 3–4 ${basicName}.`, "s2-basic:" + id, { g: "setup", fix: fix([{ name: basicName, n: 4 }]) });
+      else if (b && b < Math.min(4, n + 1)) add("warn", `${e.name} line: only ${b} ${basicName}.`, `Stage 2 lines work best as 4 ${basicName} – 3 ${e.from} – 3 ${e.name} (or 4-2-3 with Rare Candy). With ${b} ${basicName}, you’ll often never get one into play. Odds of a ${basicName} in your opening hand: ${pct(chanceAny(N || 60, b, 7))}.`,
+        "s2-few:" + id, { g: "setup", fix: fix([{ name: basicName, n: Math.min(4, n + 1) - b }]) });
+      const want = 3 + (hit("setup") ? 1 : 0);
+      if (!candy) add("warn", `${e.name} is a Stage 2 but there’s no Rare Candy.`, "Rare Candy lets a Basic evolve straight to its Stage 2 (skipping Stage 1). Stage 2 decks usually play 3–4.", "candy-none", { g: "setup", fix: fix([{ name: "Rare Candy", n: want }]) });
+      else if (candy < want && n >= 2) add(hit("setup") ? "warn" : "tip", `Only ${candy} Rare Candy.`, "Most Stage 2 decks play 3–4 so they evolve on turn 2." + because("setup"), "candy-few", { g: "setup", fix: fix([{ name: "Rare Candy", n: want - candy }]) });
+    } else if (pre && pre < n) add("warn", `More ${e.name} (${n}) than ${e.from} (${pre}).`, `You can only evolve what you have in play. Play at least as many ${e.from} as ${e.name}, ideally one more.`,
+      "evo-more:" + id, { g: "setup", fix: fix([{ name: e.from, n: Math.min(4, n + 1) - pre }].filter(o => o.n > 0)) });
   });
   const lines2 = new Set(evos.filter(e => /stage ?2/i.test(e.stage || "")).map(e => normName(e.name)));
-  if (lines2.size > 2) add("warn", `${lines2.size} different Stage 2 Pokémon.`, "Each Stage 2 line takes 8–11 cards. Focus on one or two main lines and give them more copies.");
+  if (lines2.size > 2) add("warn", `${lines2.size} different Stage 2 Pokémon.`, "Each Stage 2 line takes 8–11 cards. Focus on one or two main lines and give them more copies.", "s2-many");
   // Attackers and prizes
   const multi = sum(e => e.sup === "Pokemon" && prizesOf(e) > 1);
   const mains = cards.filter(e => e.sup === "Pokemon" && prizesOf(e) > 1);
-  if (!multi && P) add("tip", "No ex / V Pokémon.", "Pokémon ex hit much harder and have more HP. Building around 2–3 copies of one strong ex (and its Basic, if it evolves) is the easiest upgrade. They give up 2 Prize cards when knocked out, so protect them.");
-  else if (multi) add("good", `${multi} ex / V-type Pokémon (${[...new Set(mains.map(e => e.name))].slice(0, 3).join(", ")}${mains.length > 3 ? "…" : ""}).`, "Remember: each one knocked out gives your opponent 2 (or 3) Prize cards.");
-  const singles = cards.filter(e => isBasicPoke(e) && e.q === 1 && !cards.some(x => x.from && normName(x.from) === normName(e.name)) && prizesOf(e) === 1);
-  if (singles.length >= 4) add("warn", `${singles.length} single-copy Basic Pokémon.`, `Lots of one-ofs (${singles.slice(0, 4).map(e => e.name).join(", ")}…) make the deck random. Cut some and play more copies of your main Pokémon.`);
+  if (!multi && P) add("tip", "No ex / V Pokémon.", "Pokémon ex hit much harder and have more HP. Building around 2–3 copies of one strong ex (and its Basic, if it evolves) is the easiest upgrade. They give up 2 Prize cards when knocked out, so protect them.", "noex");
+  else if (multi) add("good", `${multi} ex / V-type Pokémon (${[...new Set(mains.map(e => e.name))].slice(0, 3).join(", ")}${mains.length > 3 ? "…" : ""}).`, "Remember: each one knocked out gives your opponent 2 (or 3) Prize cards.", "ex");
+  if (singles.length >= 4) add("warn", `${singles.length} single-copy Basic Pokémon.`, `Lots of one-ofs (${singles.slice(0, 4).map(e => e.name).join(", ")}…) make the deck random. Cut some and play more copies of your main Pokémon.`, "singles");
   // Trainer jobs: draw, search, switch, gust, recovery
   const finds = e => e.sup === "Trainer" && (inSet(SEARCH_ITEMS, e) || e.fx?.includes("s"));
   const draw = sum(e => e.tt === "Supporter" && (inSet(DRAW_SUP, e) || /[sd]/.test(e.fx || ""))), sup = sum(e => e.tt === "Supporter"), search = sum(finds);
@@ -3539,23 +3642,68 @@ function deckDoctor(d){
   const sw = sum(e => inSet(SWITCHES, e)), gust = sum(e => inSet(GUSTS, e)), rec = sum(e => inSet(RECOVERY, e));
   const stad = sum(e => e.tt === "Stadium"), tools = sum(e => e.tt === "Pokémon Tool" || e.tt === "Tool");
   if (N >= 40){
-    if (sup < 6) add("warn", `Only ${sup} Supporter${sup === 1 ? "" : "s"}.`, "You can play one Supporter per turn, so you want one in hand most turns: 8–12 is typical. Draw Supporters like Professor’s Research, Iono or Lillie’s Determination refill your hand.");
-    else if (draw < 6) add("warn", `${draw} draw/search Supporters.`, "Aim for about 8: e.g. 4 Professor’s Research + 3–4 Iono (or Judge / Lillie’s Determination / Arven).");
-    else add("good", `${sup} Supporters (${draw} draw or search).`, "");
+    const drawWant = 8 + (hit("brick") ? 2 : 0), drawNames = ["Professor's Research", "Iono", "Lillie's Determination", "Judge"];
+    if (sup < 6) add("warn", `Only ${sup} Supporter${sup === 1 ? "" : "s"}.`, "You can play one Supporter per turn, so you want one in hand most turns: 8–12 is typical. Draw Supporters like Professor’s Research, Iono or Lillie’s Determination refill your hand." + because("brick"), "sup-few", { g: "brick", fix: fix(fill(drawNames, drawWant - draw)) });
+    else if (draw < drawWant - 2) add("warn", `${draw} draw/search Supporters.`, `Aim for about ${drawWant}: e.g. 4 Professor’s Research + 3–4 Iono (or Judge / Lillie’s Determination / Arven).` + because("brick"), "draw-few", { g: "brick", fix: fix(fill(drawNames, drawWant - draw)) });
+    else add("good", `${sup} Supporters (${draw} draw or search).`, because("brick").trim(), "draw", { g: "brick" });
     const found = searchNames.length ? ` Counted: ${searchNames.join(", ")}.` : "";
-    if (search < 4) add("warn", `Only ${search} card${search === 1 ? "" : "s"} that find Pokémon.`, "Cards like Nest Ball, Ultra Ball, Buddy-Buddy Poffin, Poké Pad or Pokémon Fan Club find the Pokémon you need. Most decks play 6–8." + found);
-    else add(search < 6 ? "tip" : "good", `${search} cards that find Pokémon.`, (search < 6 ? "Most decks play 6–8." : "") + found);
-    const heavy = cards.filter(e => e.sup === "Pokemon" && (e.ret ?? 0) >= 2).length;
-    if (!sw) add("warn", "No way to switch your Active Pokémon.", `Add 2–3 Switch (or Escape Rope / Switch Cart). Without them, a Pokémon that’s Asleep, Paralyzed or ${heavy ? "has a big Retreat Cost" : "the wrong attacker"} gets stuck.`);
-    if (!gust) add("tip", "Nothing to pull your opponent’s Benched Pokémon up.", "1–2 Boss’s Orders (or Counter Catcher / Prime Catcher) lets you knock out the Pokémon you choose, often to win the game.");
-    if (!rec) add("tip", "No recovery card.", "1 Night Stretcher or Super Rod gets knocked-out Pokémon (or Energy) back when you run low.");
-    if (!stad) add("tip", "No Stadium.", "A Stadium is optional, but 1–2 can help you and also replace your opponent’s Stadium.");
+    const sWant = 6 + (hit("setup") ? 2 : 0), sNames = evos.length ? ["Ultra Ball", "Nest Ball", "Buddy-Buddy Poffin"] : ["Nest Ball", "Ultra Ball", "Buddy-Buddy Poffin"];
+    if (search < sWant - 2) add("warn", `Only ${search} card${search === 1 ? "" : "s"} that find Pokémon.`, `Cards like Nest Ball, Ultra Ball, Buddy-Buddy Poffin, Poké Pad or Pokémon Fan Club find the Pokémon you need. Most decks play 6–8.` + because("setup") + found, "search", { g: "setup", fix: fix(fill(sNames, sWant - search)) });
+    else add(search < sWant ? "tip" : "good", `${search} cards that find Pokémon.`, (search < sWant ? `Aim for ${sWant}–${sWant + 2}.` : "") + because("setup") + found, "search", { g: "setup", fix: search < sWant ? fix(fill(sNames, sWant - search)) : null });
+    const heavy = cards.filter(e => e.sup === "Pokemon" && (e.ret ?? 0) >= 2).length, swWant = hit("stuck") ? 3 : 1;
+    if (sw < swWant) add("warn", sw ? `Only ${sw} way${sw > 1 ? "s" : ""} to switch your Active Pokémon.` : "No way to switch your Active Pokémon.", `Add 2–3 Switch (or Escape Rope / Switch Cart). Without them, a Pokémon that’s Asleep, Paralyzed or ${heavy ? "has a big Retreat Cost" : "the wrong attacker"} gets stuck.` + because("stuck"), "switch", { g: "stuck", fix: fix(fill(["Switch", "Escape Rope"], Math.max(2, swWant) - sw)) });
+    else if (hit("stuck")) add("good", `${sw} cards that switch your Active Pokémon.`, because("stuck").trim(), "switch", { g: "stuck" });
+    const gWant = hit("slow") ? 2 : 1;
+    if (gust < gWant) add(hit("slow") ? "warn" : "tip", gust ? `Only ${gust} card to pull up your opponent’s Benched Pokémon.` : "Nothing to pull your opponent’s Benched Pokémon up.", "1–2 Boss’s Orders (or Counter Catcher / Prime Catcher) lets you knock out the Pokémon you choose, often to win the game." + because("slow"), "gust", { g: "slow", fix: fix(fill(["Boss's Orders"], gWant - gust)) });
+    else if (hit("slow")) add("good", `${gust} cards that pull up your opponent’s Pokémon.`, because("slow").trim(), "gust", { g: "slow" });
+    const rWant = hit("attackers") ? 2 : 1;
+    if (rec < rWant) add(hit("attackers") ? "warn" : "tip", rec ? `Only ${rec} recovery card.` : "No recovery card.", "1 Night Stretcher or Super Rod gets knocked-out Pokémon (or Energy) back when you run low." + because("attackers"), "rec", { g: "attackers", fix: fix(fill(["Night Stretcher", "Super Rod"], rWant - rec)) });
+    else if (hit("attackers")) add("good", `${rec} recovery card${rec > 1 ? "s" : ""}.`, because("attackers").trim(), "rec", { g: "attackers" });
+    if (!stad) add("tip", "No Stadium.", "A Stadium is optional, but 1–2 can help you and also replace your opponent’s Stadium.", "stad");
   }
-  // Score: start at 100, lose points for problems.
-  const score = Math.max(0, Math.min(100, 100 - out.filter(o => o.lvl === "bad").length * 15 - out.filter(o => o.lvl === "warn").length * 6 - out.filter(o => o.lvl === "tip").length * 2));
+  // Problems from logged games that no check above answers (the numbers look fine, but it keeps happening): say so, with ideas.
+  const GAME_IDEAS = {
+    mull: `You already have ${B} Basics, so this may be bad luck (about ${pct(mull)} of hands mulligan). A few more Basics still lowers it.`,
+    brick: "Try a Pokémon that draws every turn (Bibarel, Pidgeot ex, Dudunsparce) or 1–2 more Iono / Professor’s Research.",
+    setup: "More Nest Ball / Ultra Ball / Buddy-Buddy Poffin help; put 2 Basics on your Bench on the first turn so you have something to evolve.",
+    energy: "Energy Retrieval, Earthen Vessel or a Pokémon that attaches extra Energy help you power up faster.",
+    flood: "Take out 1–2 Energy, or add cards that use it (Energy Switch, Pokémon that move Energy).",
+    stuck: "A Pokémon with a free Retreat Cost, or a Tool like Float Stone / Air Balloon, helps you get out.",
+    attackers: "Play more copies of your main attacker, and Night Stretcher / Super Rod to get them back.",
+    slow: "Boss’s Orders lets you pick the target; cards that add damage help knock out big Pokémon." };
+  GAME_WHY.forEach(([k]) => { if (!hit(k) || out.some(o => o.g === k && o.lvl !== "good")) return;
+    add("tip", `From your games: “${GAME_LABEL[k].l}” (${G[k]} of your last ${G.n}).`, `The usual numbers look fine here, but it keeps happening. ${GAME_IDEAS[k]}`, "game:" + k, { g: k }); });
+  // Advice set aside with "On purpose" / "Not helpful" stays hidden for this deck, unless it gets worse.
+  const fb = d.fb || {};
+  const muted = out.filter(o => o.id && !o.rule && o.lvl !== "good" && fb[o.id] && DOC_RANK[o.lvl] >= DOC_RANK[fb[o.id].l]);
+  const live = out.filter(o => !muted.includes(o));
+  // Score: start at 100, lose points for problems still showing.
+  const score = Math.max(0, Math.min(100, 100 - live.filter(o => o.lvl === "bad").length * 15 - live.filter(o => o.lvl === "warn").length * 6 - live.filter(o => o.lvl === "tip").length * 2));
   const grade = N < 40 ? null : score >= 90 ? "A" : score >= 78 ? "B" : score >= 62 ? "C" : score >= 45 ? "D" : "F";
-  const rank = { bad: 0, warn: 1, tip: 2, good: 3 }; out.sort((a, b) => rank[a.lvl] - rank[b.lvl]);
-  return { stats: { ...stats, draw, sup, search, sw, gust, rec, stad, tools, multi }, out, grade, score };
+  live.sort((a, b) => DOC_RANK[a.lvl] - DOC_RANK[b.lvl] || (b.g && hit(b.g) ? 1 : 0) - (a.g && hit(a.g) ? 1 : 0));
+  return { stats: { ...stats, draw, sup, search, sw, gust, rec, stad, tools, multi }, out: live, live, muted, grade, score, games: G };
+}
+// Make a fix's changes to the deck ("Add 2 Switch", "Take out 3 Fire Energy"…), with Undo.
+async function applyDeckFix(d, f){
+  if (!f || deckMem.fixing) return;
+  deckMem.fixing = true;
+  const before = JSON.parse(JSON.stringify(d.cards)), lines = [];
+  for (const op of f.ops){
+    if (op.be){
+      let e = d.cards.find(x => x.be === op.be);
+      if (!e && op.n > 0) d.cards.push(e = { q: 0, name: `Basic ${TCG_TYPES[op.be][0]} Energy`, sup: "Energy", et: "Basic", be: op.be });
+      if (e){ e.q += op.n; if (e.q <= 0) d.cards.splice(d.cards.indexOf(e), 1); }
+      continue;
+    }
+    const same = d.cards.filter(x => !x.be && !x.unk && normName(x.name) === normName(op.name)).sort((a, b) => b.q - a.q);
+    let cut = op.setq !== undefined ? same.reduce((s, e) => s + e.q, 0) - op.setq : op.n < 0 ? -op.n : 0;
+    if (op.n > 0){ if (same.length) same[0].q += op.n; else lines.push(`${op.n} ${op.name}`); }
+    for (const e of [...same].reverse()){ if (cut <= 0) break; const k = Math.min(cut, e.q); e.q -= k; cut -= k; if (!e.q) d.cards.splice(d.cards.indexOf(e), 1); }
+  }
+  save(); renderDecks(); renderTabs();
+  try { if (lines.length) await addDeckLines(d, lines.join("\n")); }
+  finally { deckMem.fixing = false; }
+  showUndo(`Done: ${f.l}.`, () => { d.cards = before; save(); renderDecks(); renderTabs(); });
 }
 
 // ----- Drawing the deck page -----
@@ -3585,6 +3733,25 @@ function deckCardHtml(e){
       ${viewOnly ? "" : `<span class="deck-btns"><button data-deck-q="${e.i}" data-d="-1" aria-label="One fewer ${esc(e.name)}">−</button><button data-deck-q="${e.i}" data-d="1" aria-label="One more ${esc(e.name)}">＋</button><button data-deck-rm="${e.i}" aria-label="Remove ${esc(e.name)}" title="Remove">🗑</button></span>`}</div></li>`;
 }
 const DOC_ICON = { bad: "✗", warn: "!", tip: "💡", good: "✓" };
+function docItemHtml(o, i){
+  const btns = viewOnly ? "" : [o.fix ? `<button class="dd-fix" data-dd-fix="${i}">🔧 ${esc(o.fix.l)}</button>` : "",
+    o.lvl !== "good" && !o.rule && o.id ? `<button data-dd-mute="${esc(o.id)}" data-r="ok" title="Keep it as it is: this stops counting against the grade">On purpose</button><button data-dd-mute="${esc(o.id)}" data-r="no" title="Hide this advice for this deck">Not helpful</button>` : ""].join("");
+  return `<li class="dd-${o.lvl}${o.g && o.x.includes("ticked") || o.id.startsWith("game:") ? " dd-fromgames" : ""}"><i>${DOC_ICON[o.lvl]}</i><div><b>${esc(o.t)}</b>${o.x ? `<span>${esc(o.x)}</span>` : ""}${btns ? `<span class="dd-fb">${btns}</span>` : ""}</div></li>`;
+}
+// "Your games": results the owner logged for this deck; the Doctor adjusts its targets from the problems ticked.
+function deckGamesHtml(d, G){
+  const games = d.games || [], w = games.filter(g => g.w).length, l = games.length - w;
+  const top = GAME_WHY.filter(([k]) => G[k]).sort((a, b) => G[b[0]] - G[a[0]]);
+  return `<div class="dd-games"><div class="dd-games-head"><h4>Your games</h4>
+      ${games.length ? `<span class="dd-record"><b>${w}</b> won · <b>${l}</b> lost</span>` : ""}
+      ${viewOnly ? "" : `<button class="btn" data-deck-game>＋ Log a game</button>`}</div>
+    ${games.length ? `${top.length ? `<p class="dd-gsum">In your last ${G.n} game${G.n > 1 ? "s" : ""}: ${top.map(([k, , s]) => `${esc(s)} ×${G[k]}`).join(" · ")}${top.some(([k]) => G[k] >= GAME_HIT) ? ". The advice above is adjusted for this." : `. Once something happens in ${GAME_HIT} games, the advice adjusts for it.`}</p>` : ""}
+      <ul class="dd-glist">${games.map((g, i) => [g, i]).slice(-6).reverse().map(([g, i]) => `<li><b class="${g.w ? "won" : "lost"}">${g.w ? "Won" : "Lost"}</b>
+        <span>${esc(g.t || "")}${g.vs ? ` · vs ${esc(g.vs)}` : ""}${g.r?.length ? ` · ${g.r.map(k => esc(GAME_LABEL[k]?.s || k)).join(", ")}` : ""}</span>
+        ${viewOnly ? "" : `<button data-game-rm="${i}" aria-label="Remove this game" title="Remove">×</button>`}</li>`).join("")}</ul>
+      ${games.length > 6 ? `<p class="hint">Showing the last 6 of ${games.length}. Only the last ${GAME_WINDOW} steer the advice.</p>` : ""}`
+    : `<p class="hint">After you play this deck, log the result and anything that went wrong (no Basic to start, ran out of cards…). If the same problem shows up twice, the Deck Doctor raises its targets for this deck and tells you what to change.</p>`}</div>`;
+}
 function renderDecks(){
   if (state.cat !== "deck") return;
   const m = $("main"), tb = $("toolbar"), d = activeDeck();
@@ -3615,12 +3782,17 @@ function renderDecks(){
   }
   const bar = (label, v, lo, hi, max) => `<div class="dd-meter"><span>${label}</span><div class="dd-track"><i class="dd-ok" style="left:${lo / max * 100}%;width:${(hi - lo) / max * 100}%"></i><b style="left:${Math.min(100, v / max * 100)}%"></b></div><strong>${v}</strong><small>${lo}–${hi}</small></div>`;
   m.innerHTML = `${note ? `<p class="status">${esc(note)}</p>` : ""}
-    <section class="doctor">
+    <section class="doctor${state.deckDocMin ? " min" : ""}">
       <div class="dd-head"><div class="dd-grade g-${doc.grade || "x"}">${doc.grade || "–"}</div>
-        <div><h3>Deck Doctor</h3><p>${doc.grade ? `Score ${doc.score}/100. Fix the ✗ and ! items first; 💡 are ideas.` : "Add at least 40 cards to get a grade. Here’s what it sees so far:"}</p></div></div>
+        <div><h3>Deck Doctor</h3><p>${doc.grade ? `Score ${doc.score}/100. Fix the ✗ and ! items first; 💡 are ideas.${viewOnly ? "" : " 🔧 makes a change for you; if a point is on purpose, say so and it stops counting."}` : "Add at least 40 cards to get a grade. Here’s what it sees so far:"}</p></div>
+        <button class="dd-toggle" data-dd-toggle aria-expanded="${!state.deckDocMin}" title="${state.deckDocMin ? "Show the advice and your games" : "Fold the advice away (keeps the grade and bars)"}">${state.deckDocMin ? "＋" : "−"}</button></div>
       <div class="dd-meters">${bar("Pokémon", s.P, 12, 20, 30)}${bar("Trainers", s.T, 30, 38, 45)}${bar("Energy", s.E, 8, 14, 20)}${bar("Basics", s.B, 10, 14, 20)}</div>
       <p class="dd-odds">Opening hands with a Basic Pokémon: <b>${pct(1 - s.mull)}</b> · Mulligan: <b>${pct(s.mull)}</b></p>
-      <ul class="dd-list">${doc.out.map(o => `<li class="dd-${o.lvl}"><i>${DOC_ICON[o.lvl]}</i><div><b>${esc(o.t)}</b>${o.x ? `<span>${esc(o.x)}</span>` : ""}</div></li>`).join("")}</ul>
+      <ul class="dd-list">${doc.live.map(docItemHtml).join("")}</ul>
+      ${doc.muted.length ? `<details class="dd-muted"><summary>${doc.muted.length} point${doc.muted.length > 1 ? "s" : ""} you set aside (not counted in the grade)</summary>
+        <ul class="dd-list">${doc.muted.map(o => `<li class="dd-${o.lvl}"><i>${DOC_ICON[o.lvl]}</i><div><b>${esc(o.t)}</b><span>You said: ${d.fb[o.id].r === "ok" ? "on purpose" : "not helpful"}. It comes back by itself if this gets worse.</span>
+          ${viewOnly ? "" : `<span class="dd-fb"><button data-dd-unmute="${esc(o.id)}">↩ Bring it back</button></span>`}</div></li>`).join("")}</ul></details>` : ""}
+      ${deckGamesHtml(d, doc.games)}
     </section>
     ${deckSections(d).map(([h, l]) => `<h3 class="deck-h">${h} <small>${l.reduce((x, e) => x + e.q, 0)}</small></h3><ul class="grid deck-grid">${l.map(deckCardHtml).join("")}</ul>`).join("")}`;
 }
@@ -3661,6 +3833,21 @@ $("deckPasteGo").addEventListener("click", async () => {
   if (r.missed.length){ $("deckPasteMsg").innerHTML = `Added ${r.added} cards. Couldn’t find: <b>${r.missed.map(esc).join("</b>, <b>")}</b>. They’re in the deck under “Not identified yet”: remove them and type them again with a different spelling or the card number.`; return; }
   $("deckPasteDlg").close();
 });
+function openGameDlg(){
+  const d = activeDeck(); if (!d) return;
+  $("dgDeck").textContent = d.name;
+  $("dgWhy").innerHTML = GAME_WHY.map(([k, l]) => `<label><input type="checkbox" value="${k}"> ${esc(l)}</label>`).join("");
+  $("dgVs").value = ""; document.querySelector('#deckGameDlg input[name="dgRes"][value="1"]').checked = true;
+  $("deckGameDlg").showModal();
+}
+$("dgSave").addEventListener("click", () => {
+  const d = activeDeck(); if (!d) return;
+  const now = new Date(), t = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const g = { w: document.querySelector('#deckGameDlg input[name="dgRes"]:checked')?.value === "1" ? 1 : 0, t,
+    r: [...$("dgWhy").querySelectorAll("input:checked")].map(x => x.value) };
+  const vs = $("dgVs").value.trim(); if (vs) g.vs = vs.slice(0, 40);
+  (d.games = d.games || []).push(g); save(); renderDecks(); $("deckGameDlg").close();
+});
 $("main").addEventListener("click", e => {
   if (state.cat !== "deck" || viewOnly) return;
   const d = activeDeck(); if (!d) return;
@@ -3669,11 +3856,25 @@ $("main").addEventListener("click", e => {
     if (c.q <= 0){ const i = d.cards.indexOf(c); d.cards.splice(i, 1); c.q = 1; showUndo(`${c.name} removed from the deck.`, () => { d.cards.splice(i, 0, c); save(); renderDecks(); renderTabs(); }); }
     save(); renderDecks(); renderTabs(); return; }
   if (rm){ const i = +rm.dataset.deckRm, [c] = d.cards.splice(i, 1); if (!c) return;
-    save(); renderDecks(); renderTabs(); showUndo(`${c.q} × ${c.name} removed from the deck.`, () => { d.cards.splice(i, 0, c); save(); renderDecks(); renderTabs(); }); }
+    save(); renderDecks(); renderTabs(); showUndo(`${c.q} × ${c.name} removed from the deck.`, () => { d.cards.splice(i, 0, c); save(); renderDecks(); renderTabs(); }); return; }
+  // Deck Doctor feedback: one-tap fixes, "On purpose" / "Not helpful", logged games
+  const fx = e.target.closest("[data-dd-fix]");
+  if (fx){ const o = deckDoctor(d).live[+fx.dataset.ddFix]; if (o?.fix){ fx.disabled = true; applyDeckFix(d, o.fix); } return; }
+  const mu = e.target.closest("[data-dd-mute]");
+  if (mu){ const id = mu.dataset.ddMute, o = deckDoctor(d).live.find(x => x.id === id); if (!o) return;
+    d.fb = d.fb || {}; d.fb[id] = { r: mu.dataset.r, l: o.lvl }; save(); renderDecks();
+    showUndo(mu.dataset.r === "ok" ? "Noted: it’s on purpose. It won’t count against the grade." : "Got it: that advice is hidden for this deck.", () => { delete d.fb[id]; save(); renderDecks(); }); return; }
+  const um = e.target.closest("[data-dd-unmute]");
+  if (um){ delete d.fb?.[um.dataset.ddUnmute]; if (d.fb && !Object.keys(d.fb).length) delete d.fb; save(); renderDecks(); return; }
+  if (e.target.closest("[data-deck-game]")){ openGameDlg(); return; }
+  const gr = e.target.closest("[data-game-rm]");
+  if (gr){ const i = +gr.dataset.gameRm, [g] = d.games.splice(i, 1); if (!g) return; if (!d.games.length) delete d.games;
+    save(); renderDecks(); showUndo("Game removed.", () => { (d.games = d.games || []).splice(i, 0, g); save(); renderDecks(); }); }
 });
 document.addEventListener("click", e => {
   if (state.cat !== "deck") return;
   if (e.target.closest("[data-deck-paste]")){ openDeckPaste(); return; }
+  if (e.target.closest("[data-dd-toggle]")){ state.deckDocMin = !state.deckDocMin; save(); renderDecks(); return; }
   const cp = e.target.closest("[data-deck-copy]");
   if (cp){ const d = activeDeck(); if (!d) return; const t = deckListText(d);
     navigator.clipboard?.writeText(t).then(() => { cp.textContent = "Copied ✓"; setTimeout(() => cp.textContent = "Copy deck list", 2000); },
