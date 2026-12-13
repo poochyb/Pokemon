@@ -1107,11 +1107,16 @@ function cardImages(c, lang){
 // numbered 016 on TCGdex but 85/124 on TCGplayer): the same card in TCGplayer's set file (sets/<groupId>.json),
 // found by set name, then card number + name, else a name used once in that set. null if none (or still loading).
 const groupFiles = {}, setGroup = {};
+// Black Star Promo sets: their names share almost no words with TCGplayer's ("MEP Black Star Promos" vs
+// "ME: Mega Evolution Promo"), so TCGdex set id → TCGplayer groupId directly. TCGdex has no pictures for many promos.
+const PROMO_GROUPS = { basep: 1418, np: 1423, dpp: 1421, hgssp: 1453, bwp: 1407, xyp: 1451, smp: 1861, swshp: 2545, svp: 22872, mep: 24451 };
 function tcgpMatch(c, lang){
   if (lang !== "en" || !c.id || !setIndex) return null;
-  const sn = c.setName || state.details[ckey(lang, c.id)]?.s;
+  const pg = PROMO_GROUPS[String(c.setId || setIdOf(c.id) || "").toLowerCase()];
+  const sn = pg ? "promo:" + pg : c.setName || state.details[ckey(lang, c.id)]?.s;
   if (!sn) return null;
-  if (!(sn in setGroup)){
+  if (pg) setGroup[sn] = pg;
+  else if (!(sn in setGroup)){
     const want = setWords(sn);
     let best = null, bestScore = 1;
     if (want.size) for (const g of setIndex){ const sc = setMatch(want, shortSetName(g.name)); if (sc >= bestScore && (!best || sc > bestScore)){ best = g.id; bestScore = sc; } }
