@@ -3620,7 +3620,8 @@ function deckDoctor(d){
   else if (E && attackers.length) add("good", `${E} Energy fits your attacks (up to ${big} Energy).`, eWhy.trim(), "ecount", { g: hit("energy") ? "energy" : "flood" });
   if (!E && N >= 40) add("bad", "No Energy cards.", "Your Pokémon can’t attack without Energy.", "noenergy", { fix: [...need][0] ? fix([{ be: [...need][0], n: lo }]) : null });
   // Evolution lines
-  const qOf = name => sum(e => e.sup === "Pokemon" && normName(e.name) === normName(name));
+  // Any card with that name: Fossil Items ("Antique Sail Fossil", a Trainer played as a Basic Pokémon) are what Amaura etc. evolve from.
+  const qOf = name => sum(e => !e.be && normName(e.name) === normName(name));
   const candy = sum(e => normName(e.name) === "rarecandy");
   const evos = cards.filter(e => e.sup === "Pokemon" && e.from);
   const seen = new Set();
