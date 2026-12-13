@@ -1112,8 +1112,12 @@ const groupFiles = {}, setGroup = {};
 const PROMO_GROUPS = { basep: 1418, np: 1423, dpp: 1421, hgssp: 1453, bwp: 1407, xyp: 1451, smp: 1861, swshp: 2545, svp: 22872, mep: 24451 };
 function tcgpMatch(c, lang){
   if (lang !== "en" || !c.id || !setIndex) return null;
-  const pg = PROMO_GROUPS[String(c.setId || setIdOf(c.id) || "").toLowerCase()];
-  const sn = pg ? "promo:" + pg : c.setName || state.details[ckey(lang, c.id)]?.s;
+  let pg = PROMO_GROUPS[String(c.setId || setIdOf(c.id) || "").toLowerCase()];
+  const sn0 = c.setName || state.details[ckey(lang, c.id)]?.s;
+  // "McDonald's Collection 2021" (TCGdex) = "McDonald's 25th Anniversary Promos"; other years "McDonald's Promos <year>".
+  const mcd = /mc ?donald/i.test(sn0 || "") && String(sn0).match(/\b(19|20)\d\d\b/)?.[0];
+  if (!pg && mcd) pg = setIndex.find(g => /mcdonald/i.test(g.name) && (mcd === "2021" ? /25th/.test(g.name) : g.name.includes(mcd)))?.id;
+  const sn = pg ? "promo:" + pg : sn0;
   if (!sn) return null;
   if (pg) setGroup[sn] = pg;
   else if (!(sn in setGroup)){
