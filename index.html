@@ -53,6 +53,8 @@ body.cat-home .home-link{color:var(--gold)}
 .cats{display:inline-flex;border-radius:9px;background:rgba(255,255,255,.1);padding:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .cats::-webkit-scrollbar{display:none}
 .cats button{border:0;background:none;color:var(--cover-ink);padding:.25rem .6rem;border-radius:7px;cursor:pointer;white-space:nowrap;opacity:.8}
+.cats button.dragging{outline:2px dashed var(--gold);outline-offset:-2px;opacity:1;cursor:grabbing}
+.cats button{touch-action:pan-x;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cats button[aria-pressed="true"]{background:var(--gold);color:#1C2433;font-weight:700;opacity:1}
 body.cat-fixed .add{display:none}
 body.cat-ms .add select{display:none}
@@ -1555,9 +1557,13 @@ function setActiveKey(k){ if (state.cat === "waifu"){ waifuJump = k; return; } i
 function langLabel(l){ return !l || l === "en" || l === "tcgp" ? "" : " (" + l.toUpperCase() + ")"; }
 function setName(a, c){ return c.setName || state.details[ckey(cardLang(a, c), c.id)]?.s || c.setId; }
 
+let catDrag = null, catSuppress = false; // category-button drag (see the cats pointer listeners)
 function renderCats(){
   if (state.cat === "ex") state.cat = "home"; // EX / Mega EX was removed; old share links and backups land on the homepage
-  $("cats").innerHTML = [["artists", "Artists"], ["poke", "Pokémon"], ["waifu", "Waifu"], ["fa", "Chase Cards"], ["ms", "Master Sets"], ["dex", "Pokédex"], ["deck", "Decks"]].filter(([v]) => v !== "deck" || !viewOnly || state.decks?.length).map(([v, label]) =>
+  const cats = [["artists", "Artists"], ["poke", "Pokémon"], ["waifu", "Waifu"], ["fa", "Chase Cards"], ["ms", "Master Sets"], ["dex", "Pokédex"], ["deck", "Decks"]];
+  const ord = state.catOrder || []; // the owner's own order (dragged), new categories go at the end
+  const pos = v => { const i = ord.indexOf(v); return i < 0 ? 99 : i; };
+  if (!catDrag?.active) $("cats").innerHTML = cats.map((c, i) => [c, i]).sort((a, b) => pos(a[0][0]) - pos(b[0][0]) || a[1] - b[1]).map(x => x[0]).filter(([v]) => v !== "deck" || !viewOnly || state.decks?.length).map(([v, label]) =>
     `<button data-cat="${v}" aria-pressed="${state.cat === v}">${label}</button>`).join("");
   document.body.classList.toggle("cat-fixed", state.cat === "ex" || state.cat === "top" || state.cat === "home" || state.cat === "dex"); // no add box there
   document.body.classList.toggle("cat-home", state.cat === "home");
@@ -1917,7 +1923,51 @@ $("total").addEventListener("click", () => {
   state.cat = "top"; ui.set = ""; ui.q = ""; save(); render(); window.scrollTo(0, 0);
 });
 
+// Drag the category buttons to reorder them (same feel as the name tabs: mouse press-and-drag, touch press-and-hold).
+$("cats").addEventListener("pointerdown", e => {
+  if (viewOnly || e.button > 0) return;
+  const b = e.target.closest("[data-cat]"); if (!b) return;
+  catDrag = { b, id: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, touch: e.pointerType !== "mouse" };
+  if (catDrag.touch) catDrag.timer = setTimeout(startCatDrag, 350);
+});
+function startCatDrag(){
+  if (!catDrag) return;
+  catDrag.active = true; catDrag.b.classList.add("dragging");
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+addEventListener("pointermove", e => {
+  if (!catDrag || e.pointerId !== catDrag.id) return;
+  if (!catDrag.active){
+    if (Math.hypot(e.clientX - catDrag.x0, e.clientY - catDrag.y0) > 8){
+      if (catDrag.touch){ clearTimeout(catDrag.timer); catDrag = null; } // moved before the hold: a sideways scroll
+      else startCatDrag();
+    }
+    return;
+  }
+  e.preventDefault();
+  const nav = $("cats"), r = nav.getBoundingClientRect();
+  if (e.clientX < r.left + 30) nav.scrollLeft -= 10; else if (e.clientX > r.right - 30) nav.scrollLeft += 10;
+  const before = [...nav.children].filter(x => x !== catDrag.b)
+    .find(x => { const q = x.getBoundingClientRect(); return e.clientX < q.left + q.width / 2; });
+  if (before !== catDrag.b.nextSibling) nav.insertBefore(catDrag.b, before || null);
+});
+$("cats").addEventListener("touchmove", e => { if (catDrag?.active) e.preventDefault(); }, { passive: false });
+$("cats").addEventListener("contextmenu", e => { if (catDrag) e.preventDefault(); });
+function endCatDrag(e){
+  if (!catDrag || (e && e.pointerId !== catDrag.id)) return;
+  clearTimeout(catDrag.timer);
+  const wasActive = catDrag.active; catDrag.b.classList.remove("dragging"); catDrag = null;
+  if (!wasActive) return;
+  const shown = [...$("cats").children].map(b => b.dataset.cat);
+  state.catOrder = [...shown, ...(state.catOrder || []).filter(v => !shown.includes(v))]; // keep hidden ones (e.g. Decks in a share view)
+  catSuppress = true; setTimeout(() => catSuppress = false, 0);
+  save(); renderCats();
+}
+addEventListener("pointerup", endCatDrag);
+addEventListener("pointercancel", endCatDrag);
+
 $("cats").addEventListener("click", e => {
+  if (catSuppress) return;
   const b = e.target.closest("[data-cat]"); if (!b || b.dataset.cat === state.cat) return;
   picker.q = "";
   state.cat = b.dataset.cat; ui.set = ""; ui.q = ""; save(); render(); window.scrollTo(0, 0);
