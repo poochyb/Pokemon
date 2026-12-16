@@ -1104,6 +1104,10 @@ function cardImages(c, lang){
   if (c.tcgImg) return { small: c.tcgImg, large: c.tcgImgL };
   if (c.image) return { small: c.image + "/low.webp", large: c.image + "/high.webp" };
   if (lang !== "en") return null;
+  // TCGdex's own link to the card's TCGplayer product: its photo, even when set names or numbers differ
+  // (e.g. TCGdex "HS trainer Kit (Gyarados)" = TCGplayer "HGSS Trainer Kit", Classic Collection numbering).
+  const tp = state.prices[ckey(lang, c.id)]?.tp;
+  if (tp) return { small: `https://tcgplayer-cdn.tcgplayer.com/product/${tp}_200w.jpg`, large: `https://tcgplayer-cdn.tcgplayer.com/product/${tp}_in_1000x1000.jpg` };
   const m = tcgpMatch(c, lang); // the same card on TCGplayer (its product photo)
   if (m) return { small: `https://tcgplayer-cdn.tcgplayer.com/product/${m.p}_200w.jpg`, large: `https://tcgplayer-cdn.tcgplayer.com/product/${m.p}_in_1000x1000.jpg` };
   if (!c.setId || !c.num || PROMO_GROUPS[c.setId]) return null; // promos: TCGplayer's photo or nothing
