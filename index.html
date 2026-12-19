@@ -3373,6 +3373,22 @@ $("nativeShare").addEventListener("click", () => {
 $("closeShare").addEventListener("click", () => $("shareDlg").close());
 addEventListener("hashchange", () => location.reload());
 
+// The plain address (no #s= / #share=) shows the owner's binder to visitors. OWNER_SHARE is the owner's short
+// share gist (always current while cloud backup is on). This browser counts as the owner's (normal, editable app) when
+// cloud backup is on, it already has owned cards, or "Use this site for my own cards" was pressed (MINE_KEY).
+const OWNER_SHARE = "3d00d5cb7f9126d087b5efc8931ec51c", MINE_KEY = "artistBinder.mine.v1";
+function showOwnerBinder(){
+  try { if (localStorage.getItem(MINE_KEY)) return false; } catch(e){}
+  if (cloudIsOn) return false;
+  const saved = load();
+  return !(saved && saved.owned && Object.values(saved.owned).some(Boolean));
+}
+function markOwnerView(){
+  $("viewing").querySelector("span").innerHTML = "👀 You’re viewing PYB’s binder" + "<span id=\"viewingDate\">" + $("viewingDate").textContent + "</span>. It’s view-only.";
+  $("ownBinder").textContent = "Use this site for my own cards";
+  document.title = "PYB’s TCG Collection";
+}
+$("ownBinder").addEventListener("click", () => { try { localStorage.setItem(MINE_KEY, "1"); } catch(e){} });
 async function readShortShare(id){
   const r = await fetch("https://api.github.com/gists/" + encodeURIComponent(id), { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
   if (!r.ok) throw Object.assign(new Error("GitHub answered " + r.status), { status: r.status });
@@ -3966,6 +3982,10 @@ document.addEventListener("click", e => {
         : "Couldn’t load this shared collection. Check your internet connection and try again.");
       state.cat = "home";
     }
+  } else if (showOwnerBinder()){
+    // A visitor opening the plain address sees the owner's binder (view-only), read from the owner's share gist.
+    try { await openShared(null, await readShortShare(OWNER_SHARE)); markOwnerView(); }
+    catch(e){ state = load() || state; viewOnly = false; document.body.classList.remove("view-only"); $("viewing").hidden = true; state.cat = "home"; }
   } else state.cat = "home";
   loadNames("en");
   render();

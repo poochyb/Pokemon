@@ -29,6 +29,7 @@ The owner is new to coding. Explain things in plain language and give click-by-c
 - Price history: `history/NNN.json` (NNN = TCGplayer productId % 1000, `{start, p: {productId: [one price per day]}}`), built daily by `scripts/build-history.mjs` from our own prices.json snapshots (backfilled from git history; starts 2026-10-10). TCGCSV's public archive is offline (HTTP 403), so there is no older history. Chart colors: `--chart` #B57F12 light / #BC8722 dark (validated with the dataviz palette script).
 
 ## Publishing
+- **Plain address shows the owner's binder** (added 2026-12-18, the owner wanted the site to work without a Share link): with no `#s=`/`#share=` hash, `showOwnerBinder()` opens the owner's short share gist `OWNER_SHARE` view-only (`markOwnerView`: banner "You’re viewing PYB’s binder") unless this browser has cloud backup on, already has owned cards, or has `artistBinder.mine.v1` set (the banner button "Use this site for my own cards" / "Open my own binder" sets it). If the gist can't be read, it falls back to the normal app.
 - Live site via GitHub Pages: https://poochyb.github.io/Pokemon/ (Artist Binder) and /collection.html.
 - Pages serves the branch `claude/pokemon-tcg-collection-ws1czw` (also the repo's default branch). Changes only go live once they are on that branch.
 
