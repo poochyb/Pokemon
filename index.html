@@ -548,8 +548,8 @@ dialog.dexdlg h3{margin:0}
 .dd-head p{margin:.15rem 0 0;color:var(--muted);font-size:.9rem}
 .dd-grade{flex:none;width:3.2rem;height:3.2rem;border-radius:12px;display:grid;place-items:center;font:800 1.9rem/1 var(--display);color:#fff;background:var(--muted)}
 .dd-grade.g-A{background:#2E8B57}.dd-grade.g-B{background:#5E9E2F}.dd-grade.g-C{background:#C98A10}.dd-grade.g-D{background:#D06A1E}.dd-grade.g-F{background:var(--danger)}
-.dd-meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.4rem 1.5rem;margin:.9rem 0 .4rem}
-.dd-meter{display:grid;grid-template-columns:4.6rem 1fr 1.8rem 3rem;align-items:center;gap:.5rem;font-size:.85rem}
+.dd-meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(24rem,100%),1fr));gap:.4rem 1.5rem;margin:.9rem 0 .4rem}
+.dd-meter{display:grid;grid-template-columns:9.4rem 1fr 1.8rem 3rem;align-items:center;gap:.5rem;font-size:.85rem}
 .dd-meter strong{text-align:right;font-family:var(--display)}
 .dd-meter small{color:var(--muted)}
 .dd-track{position:relative;height:8px;border-radius:99px;background:var(--line)}
@@ -608,6 +608,17 @@ dialog.dexdlg h3{margin:0}
 .deck-energy b{font:800 .9rem var(--display)}
 .deck-energy.t-G{background:#3F8A3A}.deck-energy.t-R{background:#D2482B}.deck-energy.t-W{background:#2F7FC1}.deck-energy.t-L{background:#E0B21C;color:#1C2433}
 .deck-energy.t-P{background:#8A4FB0}.deck-energy.t-F{background:#A55A2A}.deck-energy.t-D{background:#2E3440}.deck-energy.t-M{background:#7C8794}.deck-energy.t-Y{background:#D0679B}
+.deck-by{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;margin:0 0 .8rem;font-weight:600}
+.deck-roles{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 .6rem}
+.deck-roles button{padding:.3rem .7rem;border:1px solid var(--line);border-radius:99px;background:var(--page);color:var(--ink);font-size:.88rem;cursor:pointer}
+.deck-roles button:hover:enabled{background:var(--line)}
+.deck-roles button:disabled{border-style:dashed;color:var(--muted);cursor:default}
+/* small categories sit side by side: each is as wide as its cards */
+.deck-shelf{display:flex;flex-wrap:wrap;gap:0 2rem}
+.deck-shelf section{flex:0 1 auto;width:calc(var(--n)*132px + (var(--n) - 1)*.8rem);max-width:100%;min-width:0}
+.deck-shelf .deck-grid{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}
+@media (max-width:600px){ .deck-shelf section{width:100%} }
+.deck-role{width:100%;margin-top:.3rem;padding:.2rem .3rem;border:1px solid var(--line);border-radius:7px;background:var(--page);color:var(--ink);font-size:.8rem}
 .deck-eg{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:10px;padding:.7rem .9rem;font-size:.9rem}
 .deckpaste textarea{width:100%;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:.6rem;border-radius:10px;border:1px solid var(--line);background:var(--page);color:var(--ink)}
 .deckpaste-btns{display:flex;gap:.5rem;margin-top:.7rem}
@@ -2358,7 +2369,7 @@ $("zoomClose").addEventListener("click", () => $("zoomDlg").close());
 $("zoomDlg").addEventListener("click", e => { if (e.target === $("zoomDlg")) $("zoomDlg").close(); });
 
 // What a backup holds (the Backup file and the cloud backup use the same format).
-const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), waifus: state.waifus.length ? state.waifus.map(w => ({ name: w.name, lang: w.lang })) : undefined, waifuAuto: state.waifuAuto.length ? state.waifuAuto : undefined, versions: state.versions, extraVers: Object.keys(state.extraVers).length ? state.extraVers : undefined, seeded: state.seeded, dex: state.dex, decks: state.decks?.length ? state.decks.map(d => ({ name: d.name, cards: d.cards.map(({ off, ...e }) => e), fb: d.fb && Object.keys(d.fb).length ? d.fb : undefined, games: d.games?.length ? d.games : undefined })) : undefined, owned: state.owned });
+const backupData = () => ({ artists: state.artists, pokemon: state.pokemon.map(p => ({ name: p.name, lang: p.lang })), fullArts: state.fullArts, masterSets: state.masterSets.map(x => ({ name: x.name, groups: x.groups })), waifus: state.waifus.length ? state.waifus.map(w => ({ name: w.name, lang: w.lang })) : undefined, waifuAuto: state.waifuAuto.length ? state.waifuAuto : undefined, versions: state.versions, extraVers: Object.keys(state.extraVers).length ? state.extraVers : undefined, seeded: state.seeded, dex: state.dex, decks: state.decks?.length ? state.decks.map(d => ({ name: d.name, cards: d.cards.map(({ off, ...e }) => e), fb: d.fb && Object.keys(d.fb).length ? d.fb : undefined, games: d.games?.length ? d.games : undefined, roles: d.roles && Object.keys(d.roles).length ? d.roles : undefined })) : undefined, owned: state.owned });
 function applyBackup(d){
   if (!Array.isArray(d?.artists) || !d.owned || typeof d.owned !== "object") throw new Error("not a backup");
   state.artists = d.artists.map(a => ({ name: a.name, lang: a.lang || "en" }));
@@ -3425,7 +3436,8 @@ async function openShared(code, data){
 // state.decks = [{name, cards:[entry]}], tab key dkey = "deck|<name>", open one = state.activeDeck.
 // An entry: {q: copies, name, id?, setId?, setName?, num?, image?, sup: "Pokemon"|"Trainer"|"Energy"|"",
 //   stage, from (evolves from), hp, ty: [type codes], costs: [[codes per attack]], ret (retreat), tt (trainer type),
-//   et ("Basic"/"Special"), rar, be (basic energy type code), unk (not found), pend (details not looked up yet)}.
+//   use/fx/rl/dmg (what its text does: energyUses, textJobs, roleHints, topDamage), et ("Basic"/"Special"), rar, be (basic energy type code), unk (not found), pend (details not looked up yet)}.
+// A deck also has fb/games (Deck Doctor feedback) and roles: {roleKey: role id} (cards the owner sorted by hand).
 // Deck cards are kept apart from owned checkmarks and totals (they are play copies, often bulk).
 const dkey = d => "deck|" + d.name;
 const activeDeck = () => (state.decks || []).find(d => dkey(d) === state.activeDeck) || null;
@@ -3495,14 +3507,28 @@ function energyUses(d){
 // What a Trainer's text does: "s" = finds Pokémon in your deck ("Search your deck for up to 2 Basic Pokémon"), "d" = draws cards.
 function textJobs(d){
   const t = [d.effect, ...(d.abilities || []).map(a => a.effect)].filter(Boolean).join(" ");
+  if (d.category === "Trainer" && ATTACHES.test(t)) return /\bdraw (?:\d+|a) cards?\b/i.test(t) ? "d" : ""; // "attach… to your Benched Pokémon" finds Energy, not Pokémon
   return (/search your deck for [^.]*?Pok[eé]mon(?! Tool)/i.test(t) || /look at the top \d+ cards of your deck[^.]*Pok[eé]mon(?! Tool)/i.test(t) ? "s" : "")
     + (/\bdraw (?:\d+|a|that many|up to \d+) cards?\b|draws? cards until/i.test(t) ? "d" : "");
 }
+// Hints for sorting a card into a role (see DECK_ROLES), from its text. Pokémon: "a" = an ability attaches extra Energy,
+// "b" = has an ability, "c" = an attack attaches extra Energy. Trainers: "a" = attaches extra Energy, "r" = gets Pokémon back
+// from the discard pile, "k" = finds or draws other cards.
+const ATTACHES = /attach[^.]*Energy[^.]*from your (?:discard pile|deck|hand)|(?:search your deck|look at the top \d+ cards)[^.]*Energy[^.]*attach|Energy cards? you find there[^.]*attach|attach[^.]*Energy cards? you find there/i;
+function roleHints(d){
+  const txt = l => (l || []).map(x => x.effect || "").join(" ");
+  if (d.category === "Pokemon") return (d.abilities?.length ? "b" : "") + (ATTACHES.test(txt(d.abilities)) ? "a" : "") + (ATTACHES.test(txt(d.attacks)) ? "c" : "");
+  const t = String(d.effect || "");
+  return (ATTACHES.test(t) ? "a" : "") + (/Pok[eé]mon(?! Tool)[^.]*(?:from|in) your discard pile[^.]*(?:hand|deck|bench)/i.test(t) ? "r" : "")
+    + (/search your deck|look at (?:the )?(?:top|bottom)|from your discard pile into your (?:hand|deck)|\bdraw\b/i.test(t) ? "k" : "");
+}
+// The most damage a Pokémon's attacks do ("30×" counts three times, as those grow).
+const topDamage = d => Math.max(0, ...(d.attacks || []).map(a => (parseInt(a.damage) || 0) * (/[×x]/.test(String(a.damage)) ? 3 : 1)));
 async function detailsFor(e){
   const d = await getJSON(`${API}/en/cards/${encodeURIComponent(e.id)}`);
   const code = t => TYPE_CODE[String(t).toLowerCase()] || "C";
   Object.assign(e, { name: d.name || e.name, sup: d.category || "", image: d.image || e.image || "", setName: d.set?.name || e.setName,
-    rar: d.rarity || "", use: energyUses(d), fx: textJobs(d), ...(d.category === "Pokemon" ? { stage: d.stage || "", from: d.evolveFrom || "", hp: d.hp || 0,
+    rar: d.rarity || "", use: energyUses(d), fx: textJobs(d), rl: roleHints(d), ...(d.category === "Pokemon" ? { dmg: topDamage(d), stage: d.stage || "", from: d.evolveFrom || "", hp: d.hp || 0,
       ty: (d.types || []).map(code), costs: (d.attacks || []).map(a => (a.cost || []).map(code)), ret: d.retreat ?? null } : {}),
     ...(d.category === "Trainer" ? { tt: d.trainerType || "" } : {}), ...(d.category === "Energy" ? { et: d.energyType || "" } : {}) });
   delete e.pend;
@@ -3538,7 +3564,7 @@ let deckRetry = null;
 async function fillDeckDetails(deck){
   let failed = false;
   for (const e of deck.cards){
-    if (!e.pend && !(e.id && (e.use === undefined || e.fx === undefined))) continue; // (older entries: look up again for the card text)
+    if (!e.pend && !(e.id && (e.use === undefined || e.fx === undefined || e.rl === undefined))) continue; // (older entries: look up again for the card text)
     try {
       if (e.off){ const c = await findDeckCard({ name: e.name, num: e.num, code: e.code, total: e.total });
         delete e.off; delete e.code; delete e.total;
@@ -3595,6 +3621,8 @@ function gameSignals(d){
   GAME_WHY.forEach(([k]) => c[k] = g.filter(x => x.r?.includes(k)).length);
   return c;
 }
+// How many of each kind of card a 60-card deck wants (the owner's guide, from a deck-building video; Supporters "about 13").
+const GUIDE = { P: [12, 16], E: [8, 11], S: [11, 15], I: [20, 27] };
 const DOC_RANK = { bad: 0, warn: 1, tip: 2, good: 3 };
 // Each piece of advice: {lvl, t: title, x: explanation, id (stable, for "On purpose"/"Not helpful"), rule (a game rule: can't be set aside),
 //   g (the game problem it answers), fix: {l: button label, ops: [{name, n} | {be: type code, n} | {name, setq}]}}.
@@ -3603,7 +3631,8 @@ function deckDoctor(d){
   const sum = f => cards.filter(f).reduce((s, e) => s + e.q, 0);
   const P = sum(e => e.sup === "Pokemon"), T = sum(e => e.sup === "Trainer"), E = sum(e => e.sup === "Energy");
   const B = sum(isBasicPoke), pend = sum(e => e.pend && !e.unk), unk = sum(e => e.unk);
-  const stats = { N, P, T, E, B, mull: B ? 1 - chanceAny(N || 60, B, 7) : 1 };
+  const S = sum(e => e.sup === "Trainer" && e.tt === "Supporter"), I = T - S; // I = Items, Tools and Stadiums together
+  const stats = { N, P, T, E, S, I, B, mull: B ? 1 - chanceAny(N || 60, B, 7) : 1 };
   const G = gameSignals(d), hit = k => G[k] >= GAME_HIT;
   const because = k => hit(k) ? ` Target raised for this deck: you ticked “${GAME_LABEL[k].l}” in ${G[k]} of your last ${G.n} games.` : "";
   if (!N) return { stats, out, live: [], muted: [], grade: null, games: G };
@@ -3628,12 +3657,13 @@ function deckDoctor(d){
   const singles = cards.filter(e => isBasicPoke(e) && e.q === 1 && !isRoot(e) && prizesOf(e) === 1);
   const attackers = cards.filter(e => e.sup === "Pokemon" && e.costs?.length);
   const big = Math.max(0, ...attackers.map(e => Math.max(0, ...e.costs.map(x => x.length))));
-  let [lo, hi] = big >= 4 ? [12, 15] : big === 3 ? [10, 13] : big === 2 ? [8, 11] : [7, 10];
+  let [lo, hi] = GUIDE.E;
   const need = new Set(attackers.flatMap(e => e.costs.flat()).filter(c => c !== "C"));
   const have = new Set(cards.filter(e => e.be).map(e => e.be)), special = sum(e => e.sup === "Energy" && !e.be);
   const needQ = {}; attackers.forEach(e => e.costs.flat().forEach(c => { if (c !== "C") needQ[c] = (needQ[c] || 0) + e.q; }));
   const topNeed = [...have].filter(c => need.has(c)).sort((a, b) => needQ[b] - needQ[a])[0];
   const eShift = (hit("energy") ? 2 : 0) - (hit("flood") ? 2 : 0); lo += eShift; hi += eShift;
+  const eMax = hi + (big >= 4 ? 2 : 0); // attacks that cost 4+ may go a little over before it's a problem
   if (N !== 60){
     let f = null;
     if (N > 60){ const k = N - 60, be = bigE();
@@ -3658,10 +3688,16 @@ function deckDoctor(d){
   else if (B < bTarget) add("warn", `${B} Basic Pokémon: about ${pct(mull)} chance of a mulligan.`, `A mulligan isn’t a loss: you show your hand, shuffle and draw 7 new cards, but your opponent gets to draw 1 extra card each time. Every Basic you add helps: in a 60-card deck, 10 Basics ≈ ${pct(1 - chanceAny(60, 10, 7))} mulligans, 12 ≈ ${pct(1 - chanceAny(60, 12, 7))}, 15 ≈ ${pct(1 - chanceAny(60, 15, 7))}. Nest Ball and Buddy-Buddy Poffin don’t help with the opening hand, but they find Basics after that.` + because("mull"), "basics", { g: "mull", fix: basicFix(bTarget - B) });
   else add("good", `${B} Basic Pokémon: ${pct(1 - mull)} of opening hands have one.`, "", "basics", { g: "mull" });
   // Mix of Pokémon / Trainers / Energy
-  if (P > 22) add("warn", `${P} Pokémon is a lot.`, "Too many Pokémon leaves little room for Trainers that draw and search. Most decks play 12–20.", "poke-many");
-  else if (P && P < 10) add("warn", `Only ${P} Pokémon.`, "You might run out of attackers. Most decks play 12–20.", "poke-few", { g: "attackers" });
-  if (T < 26 && N >= 40) add("warn", `Only ${T} Trainers: add more.`, "Trainers are what make a deck consistent (drawing, searching, switching). Most decks play 30–38. Replace extra Pokémon or Energy with Trainers.", "trainers");
-  else if (T >= 26) add("good", `${T} Trainers.`, "", "trainers");
+  // (a card or two outside the guide is only an idea, further off is a warning)
+  const [pLo, pHi] = GUIDE.P, [iLo, iHi] = GUIDE.I, off = n => n > 2 ? "warn" : "tip";
+  if (P > pHi) add(off(P - pHi), `${P} Pokémon: ${P - pHi} more than the guide.`, `Aim for ${pLo}–${pHi}. Too many Pokémon leaves little room for Trainers that draw and search.`, "poke-many");
+  else if (P && P < pLo) add(off(pLo - P), `${P} Pokémon: ${pLo - P} fewer than the guide.`, `Aim for ${pLo}–${pHi}, so you don’t run out of attackers.`, "poke-few", { g: "attackers" });
+  else if (P) add("good", `${P} Pokémon (guide: ${pLo}–${pHi}).`, "", "poke", { g: "attackers" });
+  if (N >= 40){
+    if (I < iLo) add(off(iLo - I), `${I} Items, Tools and Stadiums: ${iLo - I} fewer than the guide.`, `Aim for ${iLo}–${iHi} together. They’re what find your Pokémon, switch and recover, and you can play as many Items as you like each turn.`, "items-few");
+    else if (I > iHi) add(off(I - iHi), `${I} Items, Tools and Stadiums: ${I - iHi} more than the guide.`, `Aim for ${iLo}–${iHi} together, and use the space for Pokémon, Supporters or Energy, whichever is short.`, "items-many");
+    else add("good", `${I} Items, Tools and Stadiums (guide: ${iLo}–${iHi}).`, "", "items");
+  }
   // Energy: types the attacks need vs. what the deck has
   const rainbow = cards.filter(e => e.sup === "Energy" && !e.be && rainbowTypes(e));
   const textUse = c => cards.filter(e => e.use?.[c] !== undefined && !e.be).map(e => `${e.name}${e.use[c] ? ` (${e.use[c]})` : ""}`).filter((x, i, a) => a.indexOf(x) === i);
@@ -3685,9 +3721,9 @@ function deckDoctor(d){
       { fix: topNeed ? fix([{ be: c, n: -beQ(c) }, { be: topNeed, n: beQ(c) }], `Change the ${beQ(c)} ${TCG_TYPES[c][0]} Energy to ${TCG_TYPES[topNeed][0]}`) : null }); });
   const eWhy = hit("energy") && !hit("flood") ? because("energy") : hit("flood") && !hit("energy") ? because("flood").replace("raised", "lowered") : "";
   const addE = topNeed || bigE();
-  if (E && E < lo) add("warn", `${E} Energy may be too few.`, `Your biggest attack costs ${big} Energy; decks like this usually play ${lo}–${hi} Energy so you can attack every turn.` + eWhy, "ecount-low", { g: "energy", fix: addE ? fix([{ be: addE, n: lo - E }]) : null });
-  else if (E > hi + 1){ const be = bigE(); add("warn", `${E} Energy may be too many.`, `Your biggest attack costs ${big} Energy; ${lo}–${hi} is usually enough. Extra Energy cards are dead draws: swap a few for Trainers.` + eWhy, "ecount-high", { g: "flood", fix: be ? fix([{ be, n: -Math.min(beQ(be), E - hi) }]) : null }); }
-  else if (E && attackers.length) add("good", `${E} Energy fits your attacks (up to ${big} Energy).`, eWhy.trim(), "ecount", { g: hit("energy") ? "energy" : "flood" });
+  if (E && E < lo) add("warn", `${E} Energy may be too few.`, `Aim for ${lo}–${hi} Energy so you can attack every turn.${big ? ` Your biggest attack costs ${big}.` : ""}` + eWhy, "ecount-low", { g: "energy", fix: addE ? fix([{ be: addE, n: lo - E }]) : null });
+  else if (E > eMax){ const be = bigE(); add("warn", `${E} Energy may be too many.`, `${lo}–${hi} is usually enough${big ? ` (your biggest attack costs ${big})` : ""}. Extra Energy cards are dead draws: swap a few for Trainers.` + eWhy, "ecount-high", { g: "flood", fix: be ? fix([{ be, n: -Math.min(beQ(be), E - hi) }]) : null }); }
+  else if (E && attackers.length) add("good", `${E} Energy (guide: ${lo}–${hi}).`, ((E > hi ? `A little over, but your biggest attack costs ${big}, so that’s fine.` : "") + eWhy).trim(), "ecount", { g: hit("energy") ? "energy" : "flood" });
   if (!E && N >= 40) add("bad", "No Energy cards.", "Your Pokémon can’t attack without Energy.", "noenergy", { fix: [...need][0] ? fix([{ be: [...need][0], n: lo }]) : null });
   // Evolution lines
   // Any card with that name: Fossil Items ("Antique Sail Fossil", a Trainer played as a Basic Pokémon) are what Amaura etc. evolve from.
@@ -3723,15 +3759,17 @@ function deckDoctor(d){
   if (singles.length >= 4) add("warn", `${singles.length} single-copy Basic Pokémon.`, `Lots of one-ofs (${singles.slice(0, 4).map(e => e.name).join(", ")}…) make the deck random. Cut some and play more copies of your main Pokémon.`, "singles");
   // Trainer jobs: draw, search, switch, gust, recovery
   const finds = e => e.sup === "Trainer" && (inSet(SEARCH_ITEMS, e) || e.fx?.includes("s"));
-  const draw = sum(e => e.tt === "Supporter" && (inSet(DRAW_SUP, e) || /[sd]/.test(e.fx || ""))), sup = sum(e => e.tt === "Supporter"), search = sum(finds);
+  const draw = sum(e => e.tt === "Supporter" && (inSet(DRAW_SUP, e) || /[sd]/.test(e.fx || ""))), sup = S, search = sum(finds);
   const searchNames = [...new Set(cards.filter(finds).map(e => e.name))];
   const sw = sum(e => inSet(SWITCHES, e)), gust = sum(e => inSet(GUSTS, e)), rec = sum(e => inSet(RECOVERY, e));
   const stad = sum(e => e.tt === "Stadium"), tools = sum(e => e.tt === "Pokémon Tool" || e.tt === "Tool");
   if (N >= 40){
     const drawWant = 8 + (hit("brick") ? 2 : 0), drawNames = ["Professor's Research", "Iono", "Lillie's Determination", "Judge"];
-    if (sup < 6) add("warn", `Only ${sup} Supporter${sup === 1 ? "" : "s"}.`, "You can play one Supporter per turn, so you want one in hand most turns: 8–12 is typical. Draw Supporters like Professor’s Research, Iono or Lillie’s Determination refill your hand." + because("brick"), "sup-few", { g: "brick", fix: fix(fill(drawNames, drawWant - draw)) });
+    const [sLo, sHi] = GUIDE.S;
+    if (sup < sLo) add(sup < sLo - 2 || draw < drawWant - 2 ? "warn" : "tip", `${sup} Supporter${sup === 1 ? "" : "s"}: aim for about 13.`, `You can play one Supporter per turn, so you want one in hand every turn. ${draw} of yours draw or search; aim for about ${drawWant} of those (Professor’s Research, Iono, Lillie’s Determination…), and the rest can do special jobs, like Boss’s Orders.` + because("brick"), "sup-few", { g: "brick", fix: fix(fill(drawNames, Math.max(drawWant - draw, 13 - sup))) });
+    else if (sup > sHi) add(off(sup - sHi), `${sup} Supporters: aim for about 13.`, "You can only play one per turn, so extras sit in your hand. Swap a few for Items.", "sup-many");
     else if (draw < drawWant - 2) add("warn", `${draw} draw/search Supporters.`, `Aim for about ${drawWant}: e.g. 4 Professor’s Research + 3–4 Iono (or Judge / Lillie’s Determination / Arven).` + because("brick"), "draw-few", { g: "brick", fix: fix(fill(drawNames, drawWant - draw)) });
-    else add("good", `${sup} Supporters (${draw} draw or search).`, because("brick").trim(), "draw", { g: "brick" });
+    else add("good", `${sup} Supporters (guide: about 13), ${draw} of them draw or search.`, because("brick").trim(), "draw", { g: "brick" });
     const found = searchNames.length ? ` Counted: ${searchNames.join(", ")}.` : "";
     const sWant = 6 + (hit("setup") ? 2 : 0), sNames = evos.length ? ["Ultra Ball", "Nest Ball", "Buddy-Buddy Poffin"] : ["Nest Ball", "Ultra Ball", "Buddy-Buddy Poffin"];
     if (search < sWant - 2) add("warn", `Only ${search} card${search === 1 ? "" : "s"} that find Pokémon.`, `Cards like Nest Ball, Ultra Ball, Buddy-Buddy Poffin, Poké Pad or Pokémon Fan Club find the Pokémon you need. Most decks play 6–8.` + because("setup") + found, "search", { g: "setup", fix: fix(fill(sNames, sWant - search)) });
@@ -3767,7 +3805,7 @@ function deckDoctor(d){
   const score = Math.max(0, Math.min(100, 100 - live.filter(o => o.lvl === "bad").length * 15 - live.filter(o => o.lvl === "warn").length * 6 - live.filter(o => o.lvl === "tip").length * 2));
   const grade = N < 40 ? null : score >= 90 ? "A" : score >= 78 ? "B" : score >= 62 ? "C" : score >= 45 ? "D" : "F";
   live.sort((a, b) => DOC_RANK[a.lvl] - DOC_RANK[b.lvl] || (b.g && hit(b.g) ? 1 : 0) - (a.g && hit(a.g) ? 1 : 0));
-  return { stats: { ...stats, draw, sup, search, sw, gust, rec, stad, tools, multi }, out: live, live, muted, grade, score, games: G };
+  return { stats: { ...stats, eLo: lo, eHi: hi, draw, sup, search, sw, gust, rec, stad, tools, multi }, out: live, live, muted, grade, score, games: G };
 }
 // Make a fix's changes to the deck ("Add 2 Switch", "Take out 3 Fire Energy"…), with Undo.
 async function applyDeckFix(d, f){
@@ -3792,6 +3830,62 @@ async function applyDeckFix(d, f){
   showUndo(`Done: ${f.l}.`, () => { d.cards = before; save(); renderDecks(); renderTabs(); });
 }
 
+// ----- Roles: what each card does in the deck (the owner's categories, from a deck-building video) -----
+// [id, heading, name in the menu, what goes there]
+const DECK_ROLES = [
+  ["attack", "Attackers", "Attacker", "Pokémon that do the damage"],
+  ["accel", "Energy acceleration", "Energy acceleration", "attach extra Energy"],
+  ["support", "Support Pokémon", "Support Pokémon", "help with abilities instead of attacking"],
+  ["search", "Pokémon search", "Pokémon search", "find Pokémon in your deck"],
+  ["draw", "Draw support", "Draw support", "Supporters that draw cards"],
+  ["techsup", "Tech support", "Tech support", "Supporters with a special job"],
+  ["consist", "Item consistency", "Item consistency", "Items that find or draw other cards"],
+  ["techitem", "Tech items", "Tech item", "Items with a special job"],
+  ["recover", "Pokémon recovery", "Pokémon recovery", "get Pokémon back from the discard pile"],
+  ["tool", "Tools", "Tool", "attach to a Pokémon"],
+  ["stadium", "Stadium", "Stadium", "stay in play for both players"],
+  ["energy", "Energy", "Energy", "pay for attacks"]];
+const ROLE = Object.fromEntries(DECK_ROLES.map(([id, h, name]) => [id, { h, name }]));
+// In DRAW_SUP because they help the Doctor's count, but they fetch or do something else rather than draw.
+const NOT_DRAW = ["Arven", "Jacq", "Brock's Scouting", "Crispin", "Lana's Aid", "Pokémon Center Lady", "Tulip", "Irida", "Dawn", "Hilda",
+  "Team Rocket's Petrel", "Ethan's Adventure", "Professor Turo's Scenario", "Kieran", "Roxanne"].map(normName);
+const CONSIST_ITEMS = ["Pokégear 3.0", "Trainers' Mail", "VS Seeker", "Pal Pad", "Acro Bike", "Trekking Shoes", "Energy Search", "Earthen Vessel", "Energy Retrieval", "Superior Energy Retrieval"].map(normName);
+// Pokémon by card (two different Mew can have different jobs), everything else by name.
+const roleKey = e => e.sup === "Pokemon" && e.id ? e.id : normName(e.name);
+// The app's own guess, from the card's type and text. null = not identified yet.
+function autoRole(d, e, depth = 0){
+  if (e.sup === "Energy") return "energy";
+  // A Pokémon (or Fossil) that evolves into something in the deck goes with it: Ralts and Kirlia sit with Gardevoir.
+  const next = depth < 4 && d.cards.filter(x => x.from && x !== e && normName(x.from) === normName(e.name)).sort((a, b) => b.q - a.q)[0];
+  if (next) return roleOf(d, next, depth + 1);
+  const rl = e.rl || "", dmg = e.dmg || 0;
+  if (e.sup === "Pokemon"){
+    if (prizesOf(e) > 1 && dmg >= 150) return "attack";
+    if (rl.includes("a") || (rl.includes("c") && !rl.includes("b") && dmg < 60)) return "accel";
+    return dmg < 100 && (rl.includes("b") || (e.rl !== undefined && !dmg)) ? "support" : "attack";
+  }
+  if (e.sup !== "Trainer") return null;
+  if (e.tt === "Stadium") return "stadium";
+  if (/tool/i.test(e.tt || "")) return "tool";
+  if (e.tt === "Supporter") return !inSet(NOT_DRAW, e) && (e.fx?.includes("d") || inSet(DRAW_SUP, e)) ? "draw" : "techsup";
+  if (inSet(CONSIST_ITEMS, e)) return "consist";
+  if (inSet(SEARCH_ITEMS, e) || e.fx?.includes("s")) return "search";
+  if (rl.includes("r") || inSet(["nightstretcher", "superrod", "ordinaryrod", "rescuecarrier"], e)) return "recover";
+  if (rl.includes("a")) return "accel";
+  return rl.includes("k") ? "consist" : "techitem";
+}
+function roleOf(d, e, depth = 0){
+  const own = e.be ? null : d.roles?.[roleKey(e)];
+  return ROLE[own] ? own : autoRole(d, e, depth);
+}
+function deckRoleSections(d){
+  const all = deckSections(d).flatMap(([, l]) => l).map(e => ({ ...e, role: roleOf(d, d.cards[e.i]) }));
+  return [...DECK_ROLES.map(([id, h, , what]) => ({ id, h, what, l: all.filter(e => e.role === id) })), { id: "none", h: "Not identified yet", what: "", l: all.filter(e => !e.role) }];
+}
+const roleMenu = (d, e) => { const auto = autoRole(d, d.cards[e.i]), own = d.roles?.[roleKey(e)];
+  return `<select class="deck-role" data-deck-role="${e.i}" aria-label="Category for ${esc(e.name)}"><option value="">${ROLE[auto]?.name || "Not sure"} (auto)</option>${
+    DECK_ROLES.map(([id, , name]) => `<option value="${id}"${own === id ? " selected" : ""}>${name}</option>`).join("")}</select>`; };
+
 // ----- Drawing the deck page -----
 const SUP_ORDER = { Supporter: 0, Item: 1, "Pokémon Tool": 2, Tool: 2, Stadium: 3 };
 function deckSections(d){
@@ -3806,7 +3900,7 @@ function deckSections(d){
   const other = cards.filter(e => !["Pokemon", "Trainer", "Energy"].includes(e.sup));
   return [["Pokémon", poke], ["Trainers", tr], ["Energy", en], ["Not identified yet", other]].filter(([, l]) => l.length);
 }
-function deckCardHtml(e){
+function deckCardHtml(e, menu = ""){
   const pic = e.be ? null : cardImages(e, "en");
   const sub = e.be ? "Basic Energy" : e.unk ? "Not found: check the spelling" : e.pend ? "Looking up…"
     : [e.setName, e.num ? "#" + e.num : "", e.tt || (e.stage && e.stage !== "Basic" ? e.stage.replace(/(\d)/, " $1") : "")].filter(Boolean).join(" · ");
@@ -3816,7 +3910,7 @@ function deckCardHtml(e){
     ${pic ? `<button class="deck-face" data-zoom="${esc(pic.large)}" title="Enlarge">${face}</button>` : `<span class="deck-face">${face}</span>`}
     <span class="deck-q">×${e.q}</span>
     <div class="meta"><strong>${esc(e.name)}</strong><span>${esc(sub)}</span>
-      ${viewOnly ? "" : `<span class="deck-btns"><button data-deck-q="${e.i}" data-d="-1" aria-label="One fewer ${esc(e.name)}">−</button><button data-deck-q="${e.i}" data-d="1" aria-label="One more ${esc(e.name)}">＋</button><button data-deck-rm="${e.i}" aria-label="Remove ${esc(e.name)}" title="Remove">🗑</button></span>`}</div></li>`;
+      ${viewOnly ? "" : `<span class="deck-btns"><button data-deck-q="${e.i}" data-d="-1" aria-label="One fewer ${esc(e.name)}">−</button><button data-deck-q="${e.i}" data-d="1" aria-label="One more ${esc(e.name)}">＋</button><button data-deck-rm="${e.i}" aria-label="Remove ${esc(e.name)}" title="Remove">🗑</button></span>${menu}`}</div></li>`;
 }
 const DOC_ICON = { bad: "✗", warn: "!", tip: "💡", good: "✓" };
 function docItemHtml(o, i){
@@ -3837,6 +3931,13 @@ function deckGamesHtml(d, G){
         ${viewOnly ? "" : `<button data-game-rm="${i}" aria-label="Remove this game" title="Remove">×</button>`}</li>`).join("")}</ul>
       ${games.length > 6 ? `<p class="hint">Showing the last 6 of ${games.length}. Only the last ${GAME_WINDOW} steer the advice.</p>` : ""}`
     : `<p class="hint">After you play this deck, log the result and anything that went wrong (no Basic to start, ran out of cards…). If the same problem shows up twice, the Deck Doctor raises its targets for this deck and tells you what to change.</p>`}</div>`;
+}
+// The deck laid out by role: a row of every category with its count (0 = a gap), then the cards.
+function deckRolesHtml(d){
+  const secs = deckRoleSections(d).map(s => ({ ...s, n: s.l.reduce((x, e) => x + e.q, 0) }));
+  return `<div class="deck-roles">${secs.filter(s => s.n || s.id !== "none").map(s => `<button type="button" data-role-go="${s.id}"${s.n ? "" : " disabled"}${s.what ? ` title="${esc(s.h)}: ${s.what}"` : ""}>${s.h} <b>${s.n}</b></button>`).join("")}</div>
+    ${viewOnly ? "" : `<p class="hint">The app sorts each card by what its text says. If one belongs somewhere else, pick the category in the menu under it.</p>`}
+    <div class="deck-shelf">${secs.filter(s => s.n).map(s => `<section style="--n:${Math.max(2, s.l.length)}"><h3 class="deck-h" id="role-${s.id}">${s.h} <small>${s.n}${s.what ? ` · ${s.what}` : ""}</small></h3><ul class="grid deck-grid">${s.l.map(e => deckCardHtml(e, e.be || !s.what ? "" : roleMenu(d, e))).join("")}</ul></section>`).join("")}</div>`;
 }
 function renderDecks(){
   if (state.cat !== "deck") return;
@@ -3866,13 +3967,14 @@ function renderDecks(){
       ${viewOnly ? "" : `<p><button class="btn" data-deck-paste>📋 Add cards from a list</button></p>`}</div>`;
     return;
   }
-  const bar = (label, v, lo, hi, max) => `<div class="dd-meter"><span>${label}</span><div class="dd-track"><i class="dd-ok" style="left:${lo / max * 100}%;width:${(hi - lo) / max * 100}%"></i><b style="left:${Math.min(100, v / max * 100)}%"></b></div><strong>${v}</strong><small>${lo}–${hi}</small></div>`;
+  const byRole = state.deckBy !== "type", count = l => l.reduce((x, e) => x + e.q, 0);
+  const bar = (label, v, lo, hi, max, txt) => `<div class="dd-meter"><span>${label}</span><div class="dd-track"><i class="dd-ok" style="left:${lo / max * 100}%;width:${(hi - lo) / max * 100}%"></i><b style="left:${Math.min(100, v / max * 100)}%"></b></div><strong>${v}</strong><small>${txt || `${lo}–${hi}`}</small></div>`;
   m.innerHTML = `${note ? `<p class="status">${esc(note)}</p>` : ""}
     <section class="doctor${state.deckDocMin ? " min" : ""}">
       <div class="dd-head"><div class="dd-grade g-${doc.grade || "x"}">${doc.grade || "–"}</div>
         <div><h3>Deck Doctor</h3><p>${doc.grade ? `Score ${doc.score}/100. Fix the ✗ and ! items first; 💡 are ideas.${viewOnly ? "" : " 🔧 makes a change for you; if a point is on purpose, say so and it stops counting."}` : "Add at least 40 cards to get a grade. Here’s what it sees so far:"}</p></div>
         <button class="dd-toggle" data-dd-toggle aria-expanded="${!state.deckDocMin}" title="${state.deckDocMin ? "Show the advice and your games" : "Fold the advice away (keeps the grade and bars)"}">${state.deckDocMin ? "＋" : "−"}</button></div>
-      <div class="dd-meters">${bar("Pokémon", s.P, 12, 20, 30)}${bar("Trainers", s.T, 30, 38, 45)}${bar("Energy", s.E, 8, 14, 20)}${bar("Basics", s.B, 10, 14, 20)}</div>
+      <div class="dd-meters">${bar("Pokémon", s.P, ...GUIDE.P, 30)}${bar("Energy", s.E, s.eLo ?? GUIDE.E[0], s.eHi ?? GUIDE.E[1], 20)}${bar("Supporters", s.S, ...GUIDE.S, 22, "~13")}${bar("Items, Tools, Stadium", s.I, ...GUIDE.I, 40)}${bar("Basic Pokémon", s.B, 10, 14, 20)}</div>
       <p class="dd-odds">Opening hands with a Basic Pokémon: <b>${pct(1 - s.mull)}</b> · Mulligan: <b>${pct(s.mull)}</b></p>
       <ul class="dd-list">${doc.live.map(docItemHtml).join("")}</ul>
       ${doc.muted.length ? `<details class="dd-muted"><summary>${doc.muted.length} point${doc.muted.length > 1 ? "s" : ""} you set aside (not counted in the grade)</summary>
@@ -3880,7 +3982,8 @@ function renderDecks(){
           ${viewOnly ? "" : `<span class="dd-fb"><button data-dd-unmute="${esc(o.id)}">↩ Bring it back</button></span>`}</div></li>`).join("")}</ul></details>` : ""}
       ${deckGamesHtml(d, doc.games)}
     </section>
-    ${deckSections(d).map(([h, l]) => `<h3 class="deck-h">${h} <small>${l.reduce((x, e) => x + e.q, 0)}</small></h3><ul class="grid deck-grid">${l.map(deckCardHtml).join("")}</ul>`).join("")}`;
+    <div class="deck-by"><span>Group cards by</span><div class="seg" role="group" aria-label="Group cards by">${[["role", "What they do"], ["type", "Card type"]].map(([v, l]) => `<button type="button" data-deck-by="${v}" aria-pressed="${byRole === (v === "role")}">${l}</button>`).join("")}</div></div>
+    ${byRole ? deckRolesHtml(d) : deckSections(d).map(([h, l]) => `<h3 class="deck-h">${h} <small>${count(l)}</small></h3><ul class="grid deck-grid">${l.map(e => deckCardHtml(e)).join("")}</ul>`).join("")}`;
 }
 // The deck as a plain list (Pokémon TCG Live style), to copy into a message or another app.
 function deckListText(d){
@@ -3957,10 +4060,25 @@ $("main").addEventListener("click", e => {
   if (gr){ const i = +gr.dataset.gameRm, [g] = d.games.splice(i, 1); if (!g) return; if (!d.games.length) delete d.games;
     save(); renderDecks(); showUndo("Game removed.", () => { (d.games = d.games || []).splice(i, 0, g); save(); renderDecks(); }); }
 });
+// Sorting a card into another category by hand ("" = back to the app's own guess)
+$("main").addEventListener("change", e => {
+  const sel = e.target.closest("[data-deck-role]"), d = activeDeck(); if (!sel || !d || viewOnly) return;
+  const c = d.cards[+sel.dataset.deckRole]; if (!c) return;
+  const k = roleKey(c), before = d.roles?.[k];
+  const set = v => { d.roles = d.roles || {}; if (v) d.roles[k] = v; else delete d.roles[k]; if (!Object.keys(d.roles).length) delete d.roles; save(); renderDecks(); };
+  set(sel.value);
+  showUndo(`${c.name} is now under ${ROLE[roleOf(d, c)]?.h || "Not identified yet"}.`, () => set(before));
+});
 document.addEventListener("click", e => {
   if (state.cat !== "deck") return;
   if (e.target.closest("[data-deck-paste]")){ openDeckPaste(); return; }
   if (e.target.closest("[data-dd-toggle]")){ state.deckDocMin = !state.deckDocMin; save(); renderDecks(); return; }
+  const by = e.target.closest("[data-deck-by]");
+  if (by){ state.deckBy = by.dataset.deckBy; save(); renderDecks(); return; }
+  const go = e.target.closest("[data-role-go]");
+  if (go){ const h = $("role-" + go.dataset.roleGo), bar = document.querySelector(".topbar"); // the header stays on top: stop just below it
+    if (h) window.scrollTo({ top: h.getBoundingClientRect().top + scrollY - (getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0) - 12, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+    return; }
   const cp = e.target.closest("[data-deck-copy]");
   if (cp){ const d = activeDeck(); if (!d) return; const t = deckListText(d);
     navigator.clipboard?.writeText(t).then(() => { cp.textContent = "Copied ✓"; setTimeout(() => cp.textContent = "Copy deck list", 2000); },
@@ -3994,7 +4112,7 @@ document.addEventListener("click", e => {
   updateAddBox();
   loadArtist(activeList());
   allLists().forEach(loadArtist);
-  if (!viewOnly) (state.decks || []).forEach(d => { if (d.cards.some(e => e.pend || (e.id && (e.use === undefined || e.fx === undefined)))) fillDeckDetails(d).then(() => { save(); renderDecks(); }); });
+  if (!viewOnly) (state.decks || []).forEach(d => { if (d.cards.some(e => e.pend || (e.id && (e.use === undefined || e.fx === undefined || e.rl === undefined)))) fillDeckDetails(d).then(() => { save(); renderDecks(); }); });
 })();
 </script>
 <!-- Back to top: a round button in the bottom-right corner, shown once the page is scrolled down a bit. -->
